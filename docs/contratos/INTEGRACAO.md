@@ -1,5 +1,9 @@
 # Contratos de integração (obrigatório para todos)
 
+> **Contrato legado Fastify.** A nova API Spring Boot segue
+> [API_SPRING_BOOT.md](API_SPRING_BOOT.md); as rotas não são aliases.
+> Conteúdo original preservado abaixo.
+
 - API base: `/api`; usar `src/lib/api.ts`, nunca conexão PostgreSQL diretamente no React.
 - Público: `GET /api/site` retorna `{id, conteudo}`. Se ainda não publicado: `{id:null,conteudo:{}}`.
 - Login: `POST /api/auth/login` body `{email,senha}`; sessão em cookie HttpOnly.

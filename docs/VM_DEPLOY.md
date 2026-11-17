@@ -1,5 +1,8 @@
 # Instalação na VM — guia inicial (Debian 13)
 
+> **Referência legada Fastify.** Para Spring Boot, usar
+> [DEPLOY_DEBIAN13.md](DEPLOY_DEBIAN13.md). Conteúdo original preservado abaixo.
+
 **Mínimo acadêmico:** 2 vCPU, 4 GB RAM, 40 GB SSD. **Recomendado:** 4 vCPU, 8 GB RAM, 80 GB SSD; backups externos. Ajustar conforme acessos e mídia.
 
 1. Atualize Debian, instale PostgreSQL, Node.js LTS compatível, Nginx e certbot.

@@ -1,19 +1,53 @@
-# Império Academia — Base Francisco (PostgreSQL em VM)
+# Império Fitness — backend de Francisco
 
-Projeto acadêmico: React + TypeScript + Vite + Tailwind CSS no navegador; API Fastify/Node.js + PostgreSQL **na VM**. **Sem Supabase**.
+**Java 21 + Spring Boot 3.5 + PostgreSQL local**, em `backend/`.
+Branch: `feature/francisco-springboot-postgresql`.
 
-## Desenvolvimento local
-1. Instale Node.js 22 LTS ou superior compatível e PostgreSQL 16+.
-2. Crie usuário e banco PostgreSQL, com credenciais próprias (veja `docs/VM_DEPLOY.md`).
-3. `npm install`; copie `.env.example` para `.env` e altere DATABASE_URL e JWT_SECRET.
-4. `npm run db:migrate`.
-5. `npm run admin:create -- "Francisco" "francisco@exemplo.com" "senha-forte-com-12+-caracteres"` (substitua os dados; evite registrar senhas no histórico do shell em produção).
-6. Em um terminal: `npm run dev:api`; em outro: `npm run dev`.
-7. Teste `http://localhost:5173` e `http://127.0.0.1:3001/api/health`.
+Identidade/sessões/CSRF, alunos, matrículas, contratos, financeiro idempotente,
+treinos/cargas, rotina/frequência, notificações, Home versionada e mídia.
+38 tabelas e sete migrations no schema `fitness`. Sem Supabase ou Next Fit.
 
-## Contratos
-`GET /api/site` é público; `POST /api/auth/login`, `POST /api/auth/logout`; `GET /api/auth/me`, `GET/PUT /api/admin/draft`, `POST /api/admin/publish`, `POST /api/admin/media` requerem autenticação, exceto login/logout. Cookie de sessão HttpOnly; frontend envia `credentials: 'include'`.
+## Verificar
 
-**Modelo:** a versão do site é um snapshot JSONB em `versoes_site.conteudo`. `site_estado` aponta exclusivamente para a versão publicada; o rascunho fica separado. Entidades do DER original passam a ser seções JSONB para reduzir complexidade acadêmica; consultar `docs/ARQUITETURA.md`.
+Com JDK 21 e Docker ativo:
 
-**Limites:** não homologado em VM real; faltam testes integrados, rate limiting do login, proteção CSRF explícita para cenários cross-site, validação de schema completo dos conteúdos, backup e HTTPS. Antes de produção, aplicar checklist `docs/VM_DEPLOY.md`. Uploads públicos não devem conter dados privados. Não compartilhar `.env` nem credenciais.
+```bash
+./scripts/test-backend.sh clean
+```
+
+Testes usam PostgreSQL efêmero; não é necessário configurar um banco pessoal.
+Resultado documentado: **54 testes (6 unitários + 48 integração), sem falhas,
+erros ou skips**. [Evidências](docs/TESTES_BACKEND.md).
+
+Para executar a API com banco persistente, seguir [backend/README.md](backend/README.md).
+Para implantação, [runbook Debian 13](docs/DEPLOY_DEBIAN13.md).
+
+## Documentação
+
+- [Relatório de entrega A–J](docs/RELATORIO_FRANCISCO.md)
+
+- [Auditoria inicial e preservação](docs/AUDITORIA_INICIAL.md)
+- [Arquitetura](docs/BACKEND_ARQUITETURA.md) · [Banco e migrations](docs/BANCO_DADOS.md)
+- [Contrato para os frontends](docs/contratos/API_SPRING_BOOT.md)
+- [Endpoints](docs/contratos/ENDPOINTS.md) · [OpenAPI JSON](docs/contratos/openapi.json)
+- [Matriz requisito–entidade–endpoint–teste](docs/MATRIZ_REQUISITOS.md)
+- [Matriz das ações dos protótipos](docs/MATRIZ_PROTOTIPOS_API.md)
+- [Segurança e dependências](docs/SEGURANCA_BACKEND.md)
+- [Testes](docs/TESTES_BACKEND.md) · [Deploy, backup e rollback](docs/DEPLOY_DEBIAN13.md)
+- [Integração da equipe e pendências](docs/HANDOFF_EQUIPE.md)
+
+## Estado da entrega
+
+API e banco testados localmente. Roles/migrations, bootstrap e backup/restauração
+ensaiados em PostgreSQL isolado. **VM Debian/HTTPS ainda não homologados.**
+SMTP, gateway e catraca reais dependem de configuração/fornecedor; nenhuma
+biometria é armazenada. Pagamentos são registros administrativos; presença
+não é apresentada como treino concluído. Políticas comerciais/jurídicas e
+integração visual das telas estão listadas no handoff.
+
+## Legado preservado
+
+React/Vite em `src/`, Fastify em `server/`, migrations antigas em `database/`
+e fontes originais em `docs/referencias/novo-escopo/` permanecem preservados.
+Nenhuma interface de colega foi alterada. O [README anterior](docs/legado/README_FASTIFY.md)
+e os guias antigos servem como referência histórica, não como contrato da API nova.
