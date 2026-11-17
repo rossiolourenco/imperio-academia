@@ -5,3 +5,11 @@ dist/
 !.env.example
 *.log
 .DS_Store
+backend/target/
+backend/data/
+data/
+uploads/
+*.dump
+*.backup
+*.pem
+*.key
