@@ -1,90 +1,115 @@
-﻿import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ApiError } from '../../../lib/api';
 import { HomePreview } from '../components/HomePreview';
-import { assertCurrentDraft, DraftConflict, fastify, createDemoService } from './adminHomeService';
+import { createDemoService, spring } from './adminHomeService';
+import { fromSpring, initialContent, toSpring } from './springHomeContract';
 import { imageUrl, sameSnapshot, validate } from '../types';
 
 afterEach(() => vi.unstubAllGlobals());
+const response = (data: unknown) => new Response(JSON.stringify(data));
+const version = { id: 'v', revisao: 2, status: 'RASCUNHO', numeroVersao: 1, publicadaEm: null,
+  conteudo: { ...toSpring(initialContent), planos: [] } };
 
-describe('contrato da Admin Home', () => {
-  it('ignora a ordem das chaves e detecta mudanças de valor ou ordem das listas', () => {
-    const initial = { banner: { titulo: 'A', extra: { x: 1, y: 2 } }, planos: [{ id: 1 }, { id: 2 }] };
-    expect(sameSnapshot(initial, { planos: [{ id: 1 }, { id: 2 }], banner: { extra: { y: 2, x: 1 }, titulo: 'A' } })).toBe(true);
-    expect(sameSnapshot(initial, { ...initial, planos: [...initial.planos].reverse() })).toBe(false);
-    expect(sameSnapshot(initial, { ...initial, banner: { titulo: 'B', extra: { x: 1, y: 2 } } })).toBe(false);
-  });
-
-  it('detecta rascunho modificado por outro editor mesmo quando o ID permanece igual', async () => {
-    const expected = { id: 'draft', conteudo: { banner: { titulo: 'Original' } } };
-    await expect(assertCurrentDraft({ draft: async () => structuredClone(expected) }, expected)).resolves.toBeUndefined();
-    await expect(assertCurrentDraft({ draft: async () => ({ ...expected, conteudo: { banner: { titulo: 'Alterado' } } }) }, expected))
-      .rejects.toBeInstanceOf(DraftConflict);
-  });
-
-  it('preserva campos extras no corpo enviado à API e identifica a sessão expirada por status', async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response('detalhe privado', { status: 401 }));
-    vi.stubGlobal('fetch', fetch);
-    const content = { extra: { chave: 'valor' }, planos: [{ nome: 'Teste', desconhecido: true }] };
-    await expect(fastify.save(content)).rejects.toBeInstanceOf(ApiError);
-    await expect(fastify.profile()).rejects.toMatchObject({ status: 401, message: 'API 401' });
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ conteudo: content });
-  });
-
-  it('renderiza texto como texto e descarta esquemas perigosos na prévia', () => {
-    const html = renderToStaticMarkup(createElement(HomePreview, { content: {
-      banner: { ativo: true, titulo: '<script>exemplo</script>', imagem: 'data:image/svg+xml,exemplo' },
-      contato: { link_instagram: 'javascript:void(0)', instagram: '@teste' },
-    } }));
-    expect(html).toContain('&lt;script&gt;exemplo&lt;/script&gt;');
-    expect(html).not.toMatch(/<script>|href=|<img/);
-    expect(imageUrl('/uploads/../api/teste.png')).toBe('');
-    expect(imageUrl('/uploads/imagem.webp')).toBe('/uploads/imagem.webp');
-    expect(validate({ contato: { link_whatsapp: 'https://wa.me/invalid' } })).toMatch(/Contato/);
-  });
-
-  it('envia publicação sem tipo JSON e mantém a sessão', async () => {
+describe('Admin Home com Spring Boot', () => {
+  it('obtém CSRF antes do login e do logout e aceita 204', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
-      .mockResolvedValue(new Response(JSON.stringify({ id: 'versao' })));
+      .mockResolvedValueOnce(response({ headerName: 'X-CSRF-TOKEN', token: 'antes' }))
+      .mockResolvedValueOnce(response({ id: 'admin', papel: 'ADMIN' }))
+      .mockResolvedValueOnce(response({ headerName: 'X-CSRF-TOKEN', token: 'depois' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetch);
-    await expect(fastify.publish()).resolves.toEqual({ id: 'versao' });
-    const [url, options] = fetch.mock.calls[0];
-    expect(String(url)).toMatch(/\/admin\/publish$/);
-    expect(options?.method).toBe('POST');
-    expect(options?.credentials).toBe('include');
-    expect(new Headers(options?.headers).has('Content-Type')).toBe(false);
+    await spring.login('admin@example.test', 'fixture');
+    await expect(spring.logout()).resolves.toBeUndefined();
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      '/api/auth/csrf', '/api/auth/admin/login', '/api/auth/csrf', '/api/auth/logout',
+    ]);
+    expect(new Headers(fetch.mock.calls[1][1]?.headers).get('X-CSRF-TOKEN')).toBe('antes');
+    expect(new Headers(fetch.mock.calls[3][1]?.headers).get('X-CSRF-TOKEN')).toBe('depois');
+    expect(fetch.mock.calls.every(([, options]) => options?.credentials === 'include')).toBe(true);
   });
 
-  it('envia imagem no campo multipart file com boundary a cargo do navegador', async () => {
+  it('exige papel ADMIN e trata rascunho ausente como revisão zero', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
-      .mockResolvedValue(new Response(JSON.stringify({ id: 'foto', url: '/uploads/foto.png' })));
+      .mockResolvedValueOnce(response({ id: 'aluno', papel: 'ALUNO' }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
     vi.stubGlobal('fetch', fetch);
-    const file = new File(['foto'], 'foto.png', { type: 'image/png' });
-    await fastify.upload(file);
-    const [url, options] = fetch.mock.calls[0];
-    expect(String(url)).toMatch(/\/admin\/media$/);
+    await expect(spring.profile()).rejects.toMatchObject({ status: 401 });
+    await expect(spring.draft()).resolves.toEqual({ id: null, revisao: 0, conteudo: {} });
+  });
+
+  it('consulta publicação sem cache para inicializar o editor com a versão atual', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response({ publicada: false }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(spring.published()).resolves.toEqual({ id: null, revisao: 0, conteudo: {} });
+    expect(fetch.mock.calls[0]).toEqual(['/api/public/home', expect.objectContaining({ cache: 'no-store' })]);
+  });
+
+  it('envia somente o DTO de escrita com revisão e conserva o 409 sem reenviar', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(response({ headerName: 'X-CSRF-TOKEN', token: 'fixture' }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'Rascunho alterado.' }), { status: 409 }));
+    vi.stubGlobal('fetch', fetch);
+    const content = { ...initialContent, planos: [{ id: 'plano', nome: 'Somente exibição', destaque: true }] };
+    await expect(spring.save(content, 7)).rejects.toMatchObject({ status: 409, detail: 'Rascunho alterado.' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toEqual({
+      revisao: 7, conteudo: { ...toSpring(initialContent), planos: [{ planoId: 'plano', destaque: true }] },
+    });
+  });
+
+  it('publica e restaura com os identificadores e revisões exigidos', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    for (let i = 0; i < 2; i++) fetch.mockResolvedValueOnce(response({ headerName: 'X-CSRF-TOKEN', token: 'fixture' }))
+      .mockResolvedValueOnce(response(version));
+    vi.stubGlobal('fetch', fetch);
+    await spring.publish(fromSpring(version));
+    await spring.restore('historica', 3);
+    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toEqual({ id: 'v', revisao: 2 });
+    expect(fetch.mock.calls[3][0]).toBe('/api/admin/home/versoes/historica/restaurar');
+    expect(JSON.parse(String(fetch.mock.calls[3][1]?.body))).toEqual({ revisaoRascunho: 3 });
+  });
+
+  it('envia file e alt em multipart com CSRF', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(response({ headerName: 'X-CSRF-TOKEN', token: 'fixture' }))
+      .mockResolvedValueOnce(response({ id: 'm', previewUrl: '/api/admin/midias/m' }));
+    vi.stubGlobal('fetch', fetch);
+    const file = new File(['fixture'], 'foto.png', { type: 'image/png' });
+    await expect(spring.upload(file)).resolves.toEqual({ id: 'm', url: '/api/admin/midias/m' });
+    const [url, options] = fetch.mock.calls[1];
+    expect(url).toBe('/api/admin/uploads');
     expect((options?.body as FormData).get('file')).toEqual(file);
+    expect((options?.body as FormData).get('alt')).toBe('foto');
     expect(new Headers(options?.headers).has('Content-Type')).toBe(false);
   });
 
-  it('preserva campos desconhecidos e separa rascunho de publicação na demo', async () => {
-    const demo = createDemoService();
-    const content = { extensao: { valor: 1 }, banner: { titulo: 'Título', campo_extra: 'preservado' } };
-    await expect(demo.publish()).rejects.toThrow();
-    const { id } = await demo.save(content);
-    expect(await demo.draft()).toEqual({ id, conteudo: content });
-    expect((await demo.published()).id).toBeNull();
-    await expect(demo.publish()).resolves.toEqual({ id });
-    expect(await demo.published()).toEqual({ id, conteudo: content });
-    expect((await demo.draft()).id).toBeNull();
-    expect((await createDemoService().published()).id).toBeNull();
+  it('usa URLs distintas na prévia e na publicação e renderiza texto de forma segura', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const data = { ...version, conteudo: { ...version.conteudo,
+      banner: { ...version.conteudo.banner, imagemId: id, ativo: true, titulo: '<script>exemplo</script>' } } };
+    const draft = fromSpring(data);
+    expect(imageUrl(draft.conteudo.banner?.imagem)).toBe('/api/admin/midias/' + id);
+    expect(fromSpring(data, true).conteudo.banner?.imagem).toBe('/api/public/midias/' + id);
+    expect(imageUrl('/api/admin/midias/../x')).toBe('');
+    const html = renderToStaticMarkup(createElement(HomePreview, { content: draft.conteudo }));
+    expect(html).toContain('&lt;script&gt;exemplo&lt;/script&gt;');
+    expect(html).not.toContain('<script>');
   });
 
-  it('rejeita destinos inválidos e valida o contrato dos planos', () => {
-    expect(validate({ banner: { ativo: true, titulo: 'Teste', destino: 'javascript:void(0)' } })).toMatch(/Banner/);
-    expect(validate({ contato: { link_whatsapp: 'https://exemplo.com' } })).toMatch(/Contato/);
-    expect(validate({ planos: [{ nome: 'Mensal', valor: '89,90', botao_ativo: true }] })).toMatch(/Planos/);
-    expect(validate({ planos: [{ nome: 'Mensal', valor: '89,90', botao_ativo: true, link_nextfit: 'https://exemplo.com' }] })).toBeNull();
+  it('valida âncoras, texto e diferenças de snapshots', () => {
+    expect(validate(initialContent)).toBeNull();
+    expect(validate({ ...initialContent, banner: { ...initialContent.banner, destino: 'https://example.test' } })).toMatch(/Banner/);
+    expect(validate({ ...initialContent, contato: { whatsapp: 'abc' } })).toMatch(/Contato/);
+    expect(sameSnapshot({ a: [1, 2], b: 3 }, { b: 3, a: [1, 2] })).toBe(true);
+    expect(sameSnapshot({ a: [1, 2] }, { a: [2, 1] })).toBe(false);
+  });
+
+  it('isola o estado da demonstração', async () => {
+    const demo = createDemoService();
+    const draft = await demo.save(initialContent, 0);
+    await demo.publish(draft);
+    expect((await demo.published()).id).toBe(draft.id);
+    expect((await createDemoService().published()).id).toBeNull();
   });
 });

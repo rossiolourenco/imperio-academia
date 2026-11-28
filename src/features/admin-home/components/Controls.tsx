@@ -34,7 +34,7 @@ export function Image({ value, alt }: { value: unknown; alt: string }) {
 
 export function ImageInput({ label, upload }: { label: string; upload: (file: File) => void }) {
   return <label className="ah-field">{label}
-    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
+    <input type="file" accept="image/jpeg,image/png" onChange={event => {
       const file = event.currentTarget.files?.[0];
       event.currentTarget.value = '';
       if (file) upload(file);

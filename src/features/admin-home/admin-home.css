@@ -27,7 +27,7 @@
 .admin-home h3 { font-size: 1.45rem; }
 .admin-home p { margin: .45rem 0 .85rem; overflow-wrap: anywhere; }
 .admin-home a { color: var(--ah-gold); }
-.admin-home button, .admin-home input, .admin-home textarea { font: inherit; }
+.admin-home button, .admin-home input, .admin-home textarea, .admin-home select { font: inherit; }
 .admin-home button {
   background: var(--ah-surface);
   color: var(--ah-text);
@@ -95,7 +95,7 @@
 .admin-home .ah-muted { color: var(--ah-muted); }
 .admin-home .ah-editor { border: 0; padding: 0; margin: 0; min-width: 0; }
 .admin-home .ah-field { display: grid; gap: .35rem; margin: .85rem 0; font-weight: 700; }
-.admin-home .ah-field input, .admin-home .ah-field textarea {
+.admin-home .ah-field input, .admin-home .ah-field textarea, .admin-home .ah-field select {
   display: block; width: 100%; min-width: 0; padding: .62rem .7rem; border-radius: 8px;
   border: 1px solid #4a4a50; color: inherit; background: var(--ah-bg); font-weight: 400;
 }

@@ -33,7 +33,7 @@ export function Banner({ content, update, upload }: EditorProps) {
       <TextField label="Descrição" multiline value={banner.descricao} change={descricao => patch({ descricao })} />
       <div className="ah-grid">
         <TextField label="Texto do botão" value={banner.texto_botao} change={texto_botao => patch({ texto_botao })} />
-        <TextField label="Destino do botão" placeholder="#planos ou https://…" value={banner.destino} change={destino => patch({ destino })} />
+        <TextField label="Destino do botão" placeholder="#planos ou /cadastro-login.html" value={banner.destino} change={destino => patch({ destino })} />
       </div>
       <Toggle label="Banner ativo" value={banner.ativo} change={ativo => patch({ ativo })} />
     </Card>

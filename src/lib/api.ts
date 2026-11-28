@@ -1,6 +1,6 @@
 const API = import.meta.env.VITE_API_URL || '/api';
 export class ApiError extends Error {
- constructor(readonly status: number) {
+ constructor(readonly status: number, readonly detail?: string) {
    super(`API ${status}`);
  }
 }
@@ -10,14 +10,12 @@ export async function api<T>(path:string, options:RequestInit={}):Promise<T>{
    headers.set('Content-Type', 'application/json');
  }
  const response=await fetch(`${API}${path}`,{...options,credentials:'include',headers});
- if(!response.ok) throw new ApiError(response.status);
+ if(!response.ok) {
+   const problem: unknown = await response.json().catch(() => undefined);
+   const detail = problem && typeof problem === 'object' && 'detail' in problem && typeof problem.detail === 'string'
+     ? problem.detail : undefined;
+   throw new ApiError(response.status, detail);
+ }
+ if(response.status === 204) return undefined as T;
  return response.json() as Promise<T>;
 }
-export const sitePublicado=()=>api<{id:string|null;conteudo:SiteContent}>('/site');
-export const meuPerfil=()=>api<{id:string;email:string}>('/auth/me');
-export const entrar=(email:string,senha:string)=>api<{ok:boolean}>('/auth/login',{method:'POST',body:JSON.stringify({email,senha})});
-export const sair=()=>api<{ok:boolean}>('/auth/logout',{method:'POST'});
-export const rascunho=()=>api<{id:string|null;conteudo:SiteContent}>('/admin/draft');
-export const salvarRascunho=(conteudo:SiteContent)=>api<{id:string}>('/admin/draft',{method:'PUT',body:JSON.stringify({conteudo})});
-export const publicar=()=>api<{id:string}>('/admin/publish',{method:'POST'});
-export type SiteContent={banner?:Record<string,unknown>;apresentacao?:Record<string,unknown>;planos?:Array<Record<string,unknown>>;galeria?:Array<Record<string,unknown>>;contato?:Record<string,unknown>;config_visual?:Record<string,unknown>};

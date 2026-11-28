@@ -2,64 +2,54 @@
 import { Card, Image, ImageInput, OrderButtons, TextField, Toggle } from '../components/Controls';
 import { field, orderedRecords } from '../types';
 import type { Fields } from '../types';
+import type { CatalogPlan } from '../services/springHomeContract';
 import { move } from './ContentEditors';
 import type { EditorProps } from './ContentEditors';
 
 const itemKey = (item: Fields, index: number) => field(item.id) || 'item-' + index;
 
-export function Plans({ content, update, confirm }: EditorProps) {
+export function Plans({ content, update, confirm, catalog }: EditorProps & { catalog: CatalogPlan[] }) {
   const items = orderedRecords(content.planos);
-  const [selection, select] = useState<string | null>(null);
-  const active = items.findIndex((plan, index) => itemKey(plan, index) === selection);
-  const plan = items[active];
-  const write = (planos: Fields[]) => update(current => ({ ...current, planos }));
-  const reorder = (planos: Fields[]) => write(planos.map((item, ordem) => ({ ...item, ordem })));
-  const edit = (changes: Fields) => write(items.map((item, index) => index === active ? { ...item, ...changes } : item));
+  const [selection, select] = useState('');
+  const available = catalog.filter(plan => !items.some(item => item.id === plan.id));
+  const write = (plans: Fields[]) => update(current => ({
+    ...current, planos: plans.map((item, ordem) => ({ ...item, ordem })),
+  }));
 
   return <div className="ah-grid">
-    <Card title="Planos cadastrados">
-      <button type="button" className="ah-primary" onClick={() => {
-        const id = crypto.randomUUID();
-        reorder([...items, { id, nome: '', valor: '', beneficios: [], ativo: false, botao_ativo: false }]);
-        select(id);
-      }}>Novo plano</button>
-      {!items.length && <p className="ah-muted">Nenhum plano cadastrado.</p>}
+    <Card title="Planos na Home">
+      {!items.length && <p className="ah-muted">Nenhum plano selecionado.</p>}
       {items.map((item, index) => <div className="ah-row ah-list-row" key={itemKey(item, index)}>
-        <div><strong>{field(item.nome) || 'Novo plano'}</strong>
-          <p className="ah-muted">R$ {field(item.valor) || '—'} · {item.ativo === true ? 'Ativo' : 'Inativo'}</p>
+        <div>
+          <strong>{field(item.nome)}</strong>
+          <p className="ah-muted">R$ {field(item.valor)} ? {field(item.periodo)}</p>
+          <Toggle label="Plano em destaque" value={item.destaque}
+            change={destaque => write(items.map((plan, i) => i === index ? { ...plan, destaque } : plan))} />
         </div>
         <div className="ah-actions">
-          <OrderButtons index={index} length={items.length} move={step => {
-            if (active >= 0 && !field(items[active].id)) {
-              const destination = active === index ? index + step : active === index + step ? index : active;
-              select(itemKey(items[active], destination));
-            }
-            reorder(move(items, index, step));
-          }} />
-          <button type="button" aria-pressed={active === index} onClick={() => select(itemKey(item, index))}>Editar</button>
-          <button type="button" className="ah-danger" onClick={() => confirm('Excluir plano?',
-            'A exclusão ficará na edição atual até o rascunho ser salvo e publicado.', () => {
-              reorder(items.filter((_, i) => i !== index));
-              select(null);
-            })}>Excluir</button>
+          <OrderButtons index={index} length={items.length} move={step => write(move(items, index, step))} />
+          <button type="button" className="ah-danger" onClick={() => confirm('Retirar plano da Home?',
+            'O plano comercial continua dispon?vel no cat?logo.', () => write(items.filter((_, i) => i !== index)))}>Retirar</button>
         </div>
       </div>)}
     </Card>
-    <Card title="Editar plano">
-      {plan ? <>
-        <TextField label="Nome do plano" value={plan.nome} change={nome => edit({ nome })} />
-        <TextField label="Descrição" multiline value={plan.descricao} change={descricao => edit({ descricao })} />
-        <div className="ah-grid">
-          <TextField label="Valor (R$)" value={plan.valor} change={valor => edit({ valor })} />
-          <TextField label="Período" value={plan.periodo} change={periodo => edit({ periodo })} />
-        </div>
-        <TextField label="Benefícios (um por linha)" multiline value={Array.isArray(plan.beneficios) ? plan.beneficios.map(field).join('\n') : ''}
-          change={beneficios => edit({ beneficios: beneficios.split('\n') })} />
-        <TextField label="Link Next Fit" type="url" value={plan.link_nextfit} change={link_nextfit => edit({ link_nextfit })} />
-        <Toggle label="Plano ativo" value={plan.ativo} change={ativo => edit({ ativo })} />
-        <Toggle label="Plano em destaque" value={plan.destaque} change={destaque => edit({ destaque })} />
-        <Toggle label="Botão de matrícula ativo" value={plan.botao_ativo} change={botao_ativo => edit({ botao_ativo })} />
-      </> : <p className="ah-muted">Selecione ou crie um plano.</p>}
+    <Card title="Cat?logo comercial">
+      <p>Selecione um plano p?blico e ativo. Nome, pre?o e condi??es s?o geridos no cat?logo.</p>
+      {available.length > 0 ? <>
+        <label className="ah-field">Plano dispon?vel
+          <select value={selection} onChange={event => select(event.target.value)}>
+            <option value="">Selecione um plano</option>
+            {available.map(plan => <option key={plan.id} value={plan.id}>{plan.nome}</option>)}
+          </select>
+        </label>
+        <button type="button" className="ah-primary" disabled={!selection || items.length >= 30} onClick={() => {
+          const plan = available.find(item => item.id === selection);
+          if (!plan) return;
+          write([...items, { id: plan.id, nome: plan.nome, valor: plan.precoAtual, periodo: plan.periodicidade,
+            descricao: plan.descricao, beneficios: plan.beneficiosJson, ativo: true, destaque: false }]);
+          select('');
+        }}>Adicionar ? Home</button>
+      </> : <p className="ah-muted">Nenhum plano dispon?vel para adicionar.</p>}
     </Card>
   </div>;
 }

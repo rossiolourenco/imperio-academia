@@ -2,10 +2,10 @@
 import { ApiError } from '../../../lib/api';
 import { sameSnapshot, validate } from '../types';
 import type { Content, Profile, Version } from '../types';
-import type { AdminHomeService } from '../services/adminHomeService';
-import { assertCurrentDraft, DraftConflict } from '../services/adminHomeService';
+import type { AdminHomeService, HistoryEntry } from '../services/adminHomeService';
+import { emptyVersion as empty, initialContent } from '../services/springHomeContract';
+import type { CatalogPlan } from '../services/springHomeContract';
 
-const empty: Version = { id: null, conteudo: {} };
 const unauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 export function useAdminHome(service: AdminHomeService, demo: boolean) {
@@ -14,6 +14,8 @@ export function useAdminHome(service: AdminHomeService, demo: boolean) {
   const [content, setContent] = useState<Content>({});
   const [draft, setDraft] = useState<Version>(empty);
   const [published, setPublished] = useState<Version>(empty);
+  const [catalog, setCatalog] = useState<CatalogPlan[]>([]);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -30,12 +32,15 @@ export function useAdminHome(service: AdminHomeService, demo: boolean) {
     try {
       const user = await service.profile();
       if (generation.current !== attempt) return;
-      const [nextDraft, nextPublished] = await Promise.all([service.draft(), service.published()]);
+      const [nextDraft, nextPublished, plans] = await Promise.all([service.draft(), service.published(), service.catalog()]);
       if (generation.current !== attempt) return;
       setProfile(user);
-      setDraft(nextDraft);
+      const baseline = nextDraft.id ? nextDraft : { ...empty, conteudo: nextPublished.id ? nextPublished.conteudo : initialContent };
+      setDraft(baseline);
       setPublished(nextPublished);
-      setContent(nextDraft.conteudo);
+      setContent(baseline.conteudo);
+      setCatalog(plans);
+      setHistory([]);
       setPhase('ready');
     } catch (cause) {
       if (generation.current !== attempt) return;
@@ -72,12 +77,26 @@ export function useAdminHome(service: AdminHomeService, demo: boolean) {
       if (unauthorized(cause) && recoverSession) {
         setPhase('login');
         setError('Sessão expirada. Entre novamente para continuar.');
-      } else if (cause instanceof DraftConflict || (cause instanceof ApiError && cause.status === 409)) {
+      } else if (cause instanceof ApiError && cause.status === 403 && recoverSession) {
+        try {
+          await service.profile();
+          setError('A operação foi recusada. Confira sua permissão e tente novamente.');
+        } catch (profileError) {
+          if (unauthorized(profileError)) {
+            setPhase('login');
+            setError('Sessão expirada. Entre novamente para continuar.');
+          } else setError(failure);
+        }
+      } else if (cause instanceof ApiError && cause.status === 409) {
         setError('O rascunho no servidor mudou. Revise suas alterações antes de recarregar a versão atual.');
       } else if (cause instanceof ApiError && cause.status === 413) {
         setError('Os dados excedem o limite aceito pela API.');
       } else if (cause instanceof ApiError && cause.status === 415) {
         setError('O servidor rejeitou o formato do arquivo. Selecione um JPEG, PNG ou WebP válido.');
+      } else if (cause instanceof ApiError && cause.status === 429) {
+        setError('Limite de tentativas atingido. Aguarde antes de tentar novamente.');
+      } else if (cause instanceof ApiError && cause.status === 400 && cause.detail) {
+        setError(cause.detail);
       } else {
         setError(failure);
       }
@@ -97,9 +116,9 @@ export function useAdminHome(service: AdminHomeService, demo: boolean) {
     const invalid = validate(content);
     if (invalid) { setError(invalid); return; }
     void run(async () => {
-      await assertCurrentDraft(service, draft);
-      const { id } = await service.save(content);
-      setDraft({ id, conteudo: content });
+      const saved = await service.save(content, draft.revisao);
+      setDraft(saved);
+      setContent(saved.conteudo);
       setFeedback(demo ? 'Rascunho demonstrativo salvo nesta sessão.' : 'Rascunho salvo.');
     }, 'Não foi possível salvar o rascunho.', true);
   }
@@ -109,30 +128,40 @@ export function useAdminHome(service: AdminHomeService, demo: boolean) {
     if (invalid) { setError(invalid); return; }
     if (!draft.id || dirty) return;
     void run(async () => {
-      await assertCurrentDraft(service, draft);
-      const { id } = await service.publish();
-      await refreshPublished(id);
+      const live = await service.publish(draft);
+      const baseline = { ...empty, conteudo: live.conteudo };
+      setPublished(live);
+      setDraft(baseline);
+      setContent(baseline.conteudo);
+      setHistory([]);
+      setFeedback(demo ? 'Simulação concluída. Nenhum site foi alterado.' : 'Versão publicada.');
     }, 'A publicação não foi confirmada. Confira o estado atual antes de tentar novamente.', true);
   }
 
-  async function refreshPublished(id: string) {
-    try {
-      const [live, nextDraft] = await Promise.all([service.published(), service.draft()]);
-      setPublished(live);
-      setDraft(nextDraft);
-      setContent(nextDraft.conteudo);
-      setFeedback(demo ? 'Simulação concluída. Nenhum site foi alterado.' :
-        live.id === id ? 'Versão publicada.' : 'Publicação confirmada. A versão publicada no servidor já mudou.');
-    } catch (cause) {
-      setDraft({ id: null, conteudo: draft.conteudo });
-      if (unauthorized(cause)) setPhase('login');
-      setError('A API confirmou a publicação, mas a leitura da versão atual falhou. Atualize os dados para conferir.');
-    }
+  function loadHistory() {
+    void run(async () => setHistory(await service.history()), 'Não foi possível carregar o histórico.', true);
+  }
+
+  function viewVersion(id: string, show: (snapshot: Content) => void) {
+    void run(async () => show((await service.version(id)).conteudo), 'Não foi possível abrir a versão.', true);
+  }
+
+  function previewSaved(show: (snapshot: Content) => void) {
+    void run(async () => show((await service.preview()).conteudo), 'Não foi possível carregar a prévia salva.', true);
+  }
+
+  function restore(id: string) {
+    void run(async () => {
+      const restored = await service.restore(id, draft.revisao);
+      setDraft(restored);
+      setContent(restored.conteudo);
+      setFeedback('Versão restaurada no rascunho. A publicação atual foi preservada.');
+    }, 'Não foi possível restaurar a versão.', true);
   }
 
   function upload(file: File, apply: (media: { id: string; url: string }) => void) {
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
-      setError('Escolha uma imagem JPEG, PNG ou WebP de até 5 MiB.');
+    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setError('Escolha uma imagem JPEG ou PNG de até 5 MiB.');
       return;
     }
     void run(async () => {
@@ -167,5 +196,6 @@ export function useAdminHome(service: AdminHomeService, demo: boolean) {
     }, 'Não foi possível encerrar a sessão.', true);
   }
 
-  return { phase, content, draft, published, busy, error, feedback, dirty, load, update, save, publish, upload, login, logout };
+  return { phase, content, draft, published, catalog, history, busy, error, feedback, dirty, load, update, save,
+    publish, upload, login, logout, loadHistory, viewVersion, previewSaved, restore };
 }

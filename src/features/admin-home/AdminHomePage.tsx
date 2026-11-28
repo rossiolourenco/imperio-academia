@@ -5,9 +5,9 @@ import { useAdminHome } from './hooks/useAdminHome';
 import { About, Banner, Contact } from './sections/ContentEditors';
 import { Gallery, Plans } from './sections/Lists';
 import { Dashboard, Identity, Publication } from './sections/Overview';
-import { createDemoService, fastify } from './services/adminHomeService';
+import { createDemoService, spring } from './services/adminHomeService';
 import { sectionIds, sections } from './types';
-import type { Section } from './types';
+import type { Content, Section } from './types';
 import './admin-home.css';
 
 type Confirmation = { title: string; message: string; action: () => void };
@@ -17,11 +17,11 @@ function currentSection(): Section {
 }
 
 export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
-  const [service] = useState(() => demo ? createDemoService() : fastify);
+  const [service] = useState(() => demo ? createDemoService() : spring);
   const model = useAdminHome(service, demo);
   const [section, setSection] = useState(currentSection);
   const [menu, setMenu] = useState(false);
-  const [preview, setPreview] = useState(false);
+  const [preview, setPreview] = useState<Content | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
@@ -56,11 +56,25 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
     inicio: <Dashboard content={content} status={status} navigate={navigate} />,
     banner: <Banner {...editor} />,
     apresentacao: <About {...editor} />,
-    planos: <Plans {...editor} />,
+    planos: <Plans {...editor} catalog={model.catalog} />,
     galeria: <Gallery {...editor} />,
     contato: <Contact {...editor} />,
     identidade: <Identity {...editor} />,
-    publicacao: <Publication content={content} draft={draft} published={published} status={status} demo={demo} />,
+    publicacao: <>
+      <Publication content={content} draft={draft} published={published} status={status} demo={demo} />
+      <Card title="Histórico de versões">
+        <button type="button" onClick={model.loadHistory}>Consultar histórico</button>
+        {model.history.filter(version => version.publicadaEm).map(version => <div className="ah-row ah-list-row" key={version.id}>
+          <span>Versão {version.numeroVersao} · {version.status === 'PUBLICADA' ? 'Publicada' : 'Arquivada'}</span>
+          <div className="ah-actions">
+            <button type="button" onClick={() => model.viewVersion(version.id, setPreview)}>Visualizar versão</button>
+            <button type="button" onClick={() => confirm('Restaurar no rascunho?',
+              'O conteúdo atual do rascunho e as alterações locais serão substituídos. A publicação atual será preservada.',
+              () => model.restore(version.id))}>Restaurar no rascunho</button>
+          </div>
+        </div>)}
+      </Card>
+    </>,
   };
 
   if (model.phase !== 'ready') return <div className="admin-home ah-entry">
@@ -115,8 +129,11 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
           <span className="ah-status" role="status">{status}</span>
         </header>
         <div className="ah-workflow ah-actions">
-          <button type="button" disabled={busy || (!dirty && Boolean(draft.id))} onClick={model.save}>Salvar rascunho</button>
-          <button type="button" onClick={() => setPreview(true)}>Ver prévia</button>
+          <button type="button" disabled={busy} onClick={model.save}>Salvar rascunho</button>
+          <button type="button" disabled={busy} onClick={() => {
+            if (dirty || !draft.id) setPreview(content);
+            else model.previewSaved(setPreview);
+          }}>Ver prévia</button>
           <button className="ah-primary" type="button" disabled={busy || dirty || !draft.id} onClick={() => confirm(
             demo ? 'Simular publicação?' : 'Publicar na Home?',
             demo ? 'A versão ficará disponível apenas nesta demonstração.' : 'A versão salva substituirá o conteúdo da Home pública.',
@@ -135,9 +152,9 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
         <fieldset className="ah-editor" disabled={busy} aria-label={sections[section]}>{panels[section]}</fieldset>
       </main>
     </div>
-    {preview && <Modal title="Prévia da Home" close={() => setPreview(false)}>
-      <Card title={dirty ? 'Edição atual · alterações não salvas' : 'Conteúdo atual'}>
-        <HomePreview content={content} />
+    {preview && <Modal title="Prévia da Home" close={() => setPreview(null)}>
+      <Card title={preview === content && dirty ? 'Edição atual · alterações não salvas' : 'Conteúdo da versão'}>
+        <HomePreview content={preview} />
       </Card>
     </Modal>}
     {confirmation && <Modal title={confirmation.title} close={() => setConfirmation(null)}>

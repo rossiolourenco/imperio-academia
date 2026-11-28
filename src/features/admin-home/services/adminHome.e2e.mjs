@@ -1,154 +1,149 @@
-﻿import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { test } from 'node:test';
 import { parseEnv } from 'node:util';
 import pg from 'pg';
-import { SignJWT } from 'jose';
 
-const base = 'http://localhost:5173';
-const config = parseEnv(await readFile('.env', 'utf8'));
-const dbUrl = new URL(config.DATABASE_URL);
-assert.equal(dbUrl.protocol, 'postgresql:');
-assert.equal(dbUrl.hostname, '127.0.0.1');
-assert.equal(dbUrl.port, '55432');
-assert.equal(dbUrl.pathname, '/imperio_admin_home_e2e');
-assert.ok(!dbUrl.search && !dbUrl.hash, 'Use a URL do banco isolado sem parâmetros adicionais.');
-const { ADMIN_HOME_EMAIL: email, ADMIN_HOME_PASSWORD: password } =
-  parseEnv(await readFile('.env.admin-home-admin', 'utf8'));
-assert.equal(email, 'admin-e2e@example.test');
-assert.ok(password?.length >= 12, 'Conta de teste ausente.');
+const base = 'http://localhost:5174';
+const config = parseEnv(await readFile('.env.admin-home-spring', 'utf8'));
+const dbUrl = new URL(config.SPRING_E2E_DB_URL);
+assert.ok(dbUrl.protocol === 'postgresql:' && dbUrl.hostname === '127.0.0.1' &&
+  dbUrl.port === '55433' && dbUrl.pathname === '/imperio_admin_home_spring_e2e' && !dbUrl.search && !dbUrl.hash,
+'E2E exige o banco Spring isolado.');
+const email = config.SPRING_E2E_EMAIL;
+const senha = config.SPRING_E2E_PASSWORD;
+assert.ok(email === 'spring-admin-e2e@example.test' && senha?.length >= 12, 'Conta local de teste ausente.');
 
-async function request(path, status, { method = 'GET', cookie, json, body } = {}) {
-  const headers = new Headers();
-  if (cookie) headers.set('Cookie', cookie);
-  if (json !== undefined) headers.set('Content-Type', 'application/json');
-  const response = await fetch(base + path, {
-    method, headers, body: json === undefined ? body : JSON.stringify(json),
-  });
-  assert.equal(response.status, status, method + ' ' + path);
-  return response;
+class Client {
+  cookie = '';
+  async request(route, status, { method = 'GET', body, csrf } = {}) {
+    const headers = new Headers();
+    if (this.cookie) headers.set('Cookie', this.cookie);
+    if (csrf) headers.set(csrf.headerName, csrf.token);
+    if (body && !(body instanceof FormData)) headers.set('Content-Type', 'application/json');
+    const response = await fetch(base + route, { method, headers, body: body instanceof FormData ? body : JSON.stringify(body) });
+    assert.equal(response.status, status, method + ' ' + route);
+    for (const value of response.headers.getSetCookie()) {
+      if (value.startsWith('FITNESS_SESSION=')) {
+        assert.ok(/HttpOnly/i.test(value) && /SameSite=Lax/i.test(value), 'Atributos da sessão ausentes.');
+        this.cookie = value.split(';')[0];
+      }
+    }
+    return response;
+  }
+  async csrf() { return (await this.request('/api/auth/csrf', 200)).json(); }
+  async mutation(route, status, method, body) {
+    return this.request(route, status, { method, body, csrf: await this.csrf() });
+  }
 }
 
-function multipart(file, type) {
+const home = '/api/admin/home';
+const publicHome = '/api/public/home';
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP4v4rh/yoGEP6/igEAMoYGpcyuxsQAAAAASUVORK5CYII=', 'base64');
+const webp = Buffer.from('UklGRj4AAABXRUJQVlA4IDIAAADwAQCdASoCAAIAAUAmJaACdLoB+AAEgwAA/vDNo/+K3/Fb/it//Fb//SbPE2eJs+OYAA==', 'base64');
+
+function media(bytes, mime, extension) {
   const form = new FormData();
-  form.append('file', new Blob([file], { type }), 'fixture');
+  form.append('file', new Blob([bytes], { type: mime }), 'fixture.' + extension);
+  form.append('alt', 'Imagem de teste');
   return form;
 }
 
-test('Fastify, proxy Vite e PostgreSQL isolado', async t => {
-  const db = new pg.Pool({ connectionString: config.DATABASE_URL });
+test('Spring Boot, Vite e PostgreSQL isolado', async t => {
+  const db = new pg.Pool({ connectionString: dbUrl.href });
   t.after(() => db.end());
-  assert.deepEqual(await (await request('/api/health', 200)).json(), { status: 'ok' });
-  const before = await (await request('/api/site', 200)).json();
-  const { rows: [state] } = await db.query(`
-    SELECT current_database() AS name, current_setting('server_version') AS version,
-           current_setting('data_directory') AS directory, versao_publicada AS published
-    FROM site_estado WHERE id = 1
-  `);
-  assert.equal(state.name, 'imperio_admin_home_e2e');
-  assert.ok(resolve(state.directory) === resolve('.env.admin-home-data/pg'), 'O cluster deve ser o criado para os testes.');
-  assert.equal(state.published, before.id);
-  const login = (senha, status) => request('/api/auth/login', status, { method: 'POST', json: { email, senha } });
-  let cookie;
-  let admin;
-  await t.test('credenciais, cookie, autorização, sessão inválida e expirada', async () => {
-    await login('senha-incorreta', 401);
-    const auth = await login(password, 200);
-    const header = auth.headers.get('set-cookie');
-    assert.ok(/HttpOnly/i.test(header), 'Cookie deve ser HttpOnly.');
-    assert.ok(/SameSite=Strict/i.test(header), 'Cookie deve usar SameSite=Strict.');
-    assert.ok(/Max-Age=28800/i.test(header), 'Cookie deve durar oito horas.');
-    cookie = header.split(';')[0];
-    admin = await (await request('/api/auth/me', 200, { cookie })).json();
-    assert.equal(admin.email, email);
-    const { rows: [localAdmin] } = await db.query('SELECT id FROM admins WHERE email=$1 AND ativo=true', [email]);
-    assert.ok(localAdmin && admin.id === localAdmin.id, 'A API deve usar a conta do banco isolado.');
-    await request('/api/auth/me', 401, { cookie: 'session=invalid' });
-    const expired = await new SignJWT({ role: 'admin' }).setProtectedHeader({ alg: 'HS256' })
-      .setSubject(admin.id).setExpirationTime(Math.floor(Date.now() / 1000) - 60)
-      .sign(new TextEncoder().encode(config.JWT_SECRET));
-    await request('/api/auth/me', 401, { cookie: 'session=' + expired });
-    await request('/api/admin/draft', 401);
-    await request('/api/admin/draft', 401, { method: 'PUT', json: { conteudo: {} } });
-    await request('/api/admin/publish', 401, { method: 'POST' });
-    await request('/api/admin/media', 401, { method: 'POST', body: multipart('fixture', 'image/png') });
-  });
+  const { rows: [local] } = await db.query("SELECT current_database() AS db, id FROM fitness.usuario WHERE email=$1 AND papel='ADMIN'", [email]);
+  assert.equal(local.db, 'imperio_admin_home_spring_e2e');
+  const admin = new Client();
+  const anon = new Client();
+  let verified = false;
 
-  let media;
-  await t.test('uploads PNG, JPEG e WebP, recuperação dos bytes e rejeições 415/413', async () => {
-    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+pHs0AAAAASUVORK5CYII=', 'base64');
+  await t.test('sessão JDBC, credenciais, CSRF e autorização', async () => {
+    await anon.request(home + '/rascunho', 401);
+    await admin.request('/api/auth/admin/login', 403, { method: 'POST', body: { email, senha } });
+    await admin.mutation('/api/auth/admin/login', 401, 'POST', { email, senha: 'credencial-invalida' });
+    const csrf = await admin.csrf();
+    const priorCookie = admin.cookie;
+    const identity = await (await admin.request('/api/auth/admin/login', 200, { method: 'POST', body: { email, senha }, csrf })).json();
+    assert.equal(identity.papel, 'ADMIN');
+    assert.ok(identity.id === local.id, 'A API deve usar o banco isolado.');
+    assert.ok(priorCookie && priorCookie !== admin.cookie, 'O login deve rotacionar a sessão.');
+    assert.equal((await (await admin.request('/api/auth/me', 200)).json()).id, local.id);
+    await admin.request(home + '/rascunho', 403, { method: 'PUT', body: {} });
+    const { rows: [sessions] } = await db.query('SELECT count(*)::int AS total FROM fitness.spring_session WHERE principal_name=$1', [local.id]);
+    assert.ok(sessions.total > 0, 'Sessão administrativa deve estar no JDBC.');
+    verified = true;
+  });
+  assert.ok(verified, 'A suíte exige confirmação da sessão no banco isolado antes de escrever.');
+
+  let picture;
+  await t.test('PNG e JPEG permitidos, WebP rejeitado, prévia protegida', async () => {
+    picture = await (await admin.mutation('/api/admin/uploads', 201, 'POST', media(png, 'image/png', 'png'))).json();
     const jpeg = await readFile('public/logo.jpeg');
-    // Imagem de 2 × 2 exportada pelo canvas do Chrome.
-    const webp = Buffer.from('UklGRj4AAABXRUJQVlA4IDIAAADwAQCdASoCAAIAAUAmJaACdLoB+AAEgwAA/vDNo/+K3/Fb/it//Fb//SbPE2eJs+OYAA==', 'base64');
-    const upload = (status, bytes, type) => request('/api/admin/media', status, {
-      cookie, method: 'POST', body: multipart(bytes, type),
-    });
-    for (const [type, extension, bytes] of [
-      ['image/png', '.png', png], ['image/jpeg', '.jpg', jpeg], ['image/webp', '.webp', webp],
-    ]) {
-      const uploaded = await (await upload(200, bytes, type)).json();
-      assert.ok(uploaded.url.endsWith(extension));
-      const response = await request(uploaded.url, 200);
-      assert.equal(response.headers.get('content-type'), type);
-      assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
-      if (type === 'image/png') media = uploaded;
+    const jpg = await (await admin.mutation('/api/admin/uploads', 201, 'POST', media(jpeg, 'image/jpeg', 'jpg'))).json();
+    for (const [upload, type] of [[picture, 'image/png'], [jpg, 'image/jpeg']]) {
+      const recovered = await admin.request(upload.previewUrl, 200);
+      assert.equal(recovered.headers.get('content-type'), type);
+      assert.ok((await recovered.arrayBuffer()).byteLength > 0);
+      await anon.request(upload.previewUrl, 401);
+      await anon.request(upload.url, 404);
     }
-    await upload(415, 'fixture', 'image/svg+xml');
-    await upload(415, 'fixture', 'image/png');
-    const oversizedPng = Buffer.concat([png, Buffer.alloc(5 * 1024 * 1024 + 1 - png.length)]);
-    await upload(413, oversizedPng, 'image/png');
+    await admin.mutation('/api/admin/uploads', 415, 'POST', media(webp, 'image/webp', 'webp'));
+    await admin.mutation('/api/admin/uploads', 413, 'POST', media(Buffer.alloc(5 * 1024 * 1024 + 1), 'image/png', 'png'));
   });
 
-  await t.test('os sete módulos persistem em JSONB e rascunho posterior isola a publicação', async () => {
-    const readDraft = async () => (await request('/api/admin/draft', 200, { cookie })).json();
-    await request('/api/admin/draft', 400, { method: 'PUT', cookie, json: { conteudo: [] } });
-    const write = async conteudo => (await request('/api/admin/draft', 200, {
-      method: 'PUT', cookie, json: { conteudo },
+  await t.test('catálogo, DTO editorial, revisão, prévia, publicação e restauração', async () => {
+    const plan = await (await admin.mutation('/api/admin/planos', 201, 'POST', {
+      nome: 'Plano E2E ' + Date.now(), descricao: 'Catálogo isolado de testes', precoAtual: 89.9, periodicidade: 'MENSAL',
+      limiteAcessosSemana: 3, ativo: true, publico: true, beneficios: ['Estrutura'], revisao: 0,
     })).json();
-    const initial = await readDraft();
-    const snapshot = {
-      ...initial.conteudo,
-      banner: { ...initial.conteudo.banner, titulo: 'Banner E2E', ativo: true, imagem: media.url },
-      apresentacao: { ...initial.conteudo.apresentacao, titulo: 'Academia E2E',
-        diferenciais: [{ id: 'estrutura', titulo: 'Estrutura de teste', ativo: true }] },
-      planos: [{ id: 'mensal', nome: 'Mensal E2E', valor: '89,90', ativo: true, ordem: 0, campo_extra: true }],
-      galeria: [{ id: media.id, midia_id: media.id, imagem: media.url, legenda: 'Foto E2E', visivel: true, ordem: 0 }],
-      contato: { ...initial.conteudo.contato, whatsapp: '(91) 90000-0000', link_whatsapp: 'https://wa.me/5591900000000',
-        horarios: 'Seg a sex, 06h às 22h' },
-      config_visual: { ...initial.conteudo.config_visual, gold: '#ffc21a' },
-      extensao_e2e: { preservar: ['valor', { a: true }] },
+    const catalog = await (await anon.request('/api/public/planos?size=100', 200)).json();
+    assert.ok(catalog.items.some(item => item.id === plan.id));
+    const before = await (await anon.request(publicHome, 200)).json();
+    const check = await fetch(base + home + '/rascunho', { headers: { Cookie: admin.cookie } });
+    assert.ok([200, 404].includes(check.status));
+    const revisao = check.status === 404 ? 0 : (await check.json()).revisao;
+    const conteudo = {
+      banner: { titulo: 'Banner Spring E2E', descricao: 'Conteúdo isolado', textoBotao: 'Ver planos',
+        destinoBotao: '#planos', imagemId: picture.id, ativo: true },
+      apresentacao: { titulo: 'Academia E2E', descricao: 'Apresentação', imagemId: picture.id,
+        diferenciais: [{ titulo: 'Estrutura', descricao: 'Diferencial de teste', ativo: true }] },
+      contato: { whatsapp: '5591900000000', waLink: 'https://wa.me/5591900000000', instagram: '@academia',
+        igLink: 'https://instagram.com/academia', endereco: 'Rua A', horarios: '06h às 22h', outros: '' },
+      identidade: { bg: '#08090b', panel: '#151517', panel2: '#1d1d20', gold: '#ffc21a',
+        gold2: '#f5d26b', text: '#f7f5ef', muted: '#a5a5aa', border: '#333337' },
+      galeria: [{ arquivoId: picture.id, legenda: 'Foto de teste', ativo: true }],
+      planos: [{ planoId: plan.id, destaque: true }],
     };
-    const saved = await write(snapshot);
-    assert.deepEqual(await readDraft(), { id: saved.id, conteudo: snapshot });
-    const { rows: [persisted] } = await db.query('SELECT conteudo, status FROM versoes_site WHERE id=$1', [saved.id]);
-    assert.deepEqual(persisted, { conteudo: snapshot, status: 'rascunho' });
-    assert.deepEqual(await (await request('/api/site', 200)).json(), before);
-    const published = await (await request('/api/admin/publish', 200, { method: 'POST', cookie })).json();
-    assert.equal(published.id, saved.id);
-    assert.deepEqual(await (await request('/api/site', 200)).json(), { id: saved.id, conteudo: snapshot });
-    await request('/api/admin/publish', 409, { method: 'POST', cookie });
-    const working = await readDraft();
-    assert.deepEqual(working, { id: null, conteudo: snapshot });
-    const updated = { ...working.conteudo, banner: { ...working.conteudo.banner, titulo: 'Rascunho posterior E2E' } };
-    const next = await write(updated);
-    assert.deepEqual(await readDraft(), { id: next.id, conteudo: updated });
-    assert.deepEqual(await (await request('/api/site', 200)).json(), { id: saved.id, conteudo: snapshot });
-
-    const concurrent = await Promise.all([
-      write({ ...updated, concorrencia_e2e: 'primeiro' }),
-      write({ ...updated, concorrencia_e2e: 'segundo' }),
-    ]);
-    assert.deepEqual(concurrent, [{ id: next.id }, { id: next.id }]);
-    const { rows: [draft] } = await db.query("SELECT count(*)::int AS total FROM versoes_site WHERE status='rascunho'");
-    assert.equal(draft.total, 1);
-    assert.match((await readDraft()).conteudo.concorrencia_e2e, /^(primeiro|segundo)$/);
-    assert.deepEqual(await (await request('/api/site', 200)).json(), { id: saved.id, conteudo: snapshot });
+    const saved = await (await admin.mutation(home + '/rascunho', 200, 'PUT', { revisao, conteudo })).json();
+    assert.deepEqual(await (await admin.request(home + '/rascunho', 200)).json(), saved);
+    assert.deepEqual(await (await admin.request(home + '/previa', 200)).json(), saved);
+    assert.deepEqual(await (await anon.request(publicHome, 200)).json(), before);
+    assert.deepEqual(saved.conteudo.banner, conteudo.banner);
+    assert.deepEqual(saved.conteudo.identidade, conteudo.identidade);
+    assert.deepEqual(saved.conteudo.apresentacao, conteudo.apresentacao);
+    assert.deepEqual(saved.conteudo.contato, conteudo.contato);
+    assert.deepEqual(saved.conteudo.galeria, conteudo.galeria);
+    assert.equal(saved.conteudo.planos[0].nomeExibicao, plan.nome);
+    const newer = await (await admin.mutation(home + '/rascunho', 200, 'PUT', { revisao: saved.revisao, conteudo })).json();
+    await admin.mutation(home + '/rascunho', 409, 'PUT', { revisao: saved.revisao, conteudo });
+    await admin.mutation(home + '/publicar', 409, 'POST', { id: saved.id, revisao: saved.revisao });
+    const live = await (await admin.mutation(home + '/publicar', 200, 'POST', { id: newer.id, revisao: newer.revisao })).json();
+    assert.deepEqual(await (await anon.request(publicHome, 200)).json(), live);
+    assert.equal((await anon.request(picture.url, 200)).headers.get('content-type'), 'image/png');
+    assert.ok((await (await admin.request(home + '/versoes', 200)).json()).items.some(version => version.id === live.id));
+    assert.deepEqual(await (await admin.request(home + '/versoes/' + live.id, 200)).json(), live);
+    const restored = await (await admin.mutation(home + '/versoes/' + live.id + '/restaurar', 200, 'POST', { revisaoRascunho: 0 })).json();
+    assert.notEqual(restored.id, live.id);
+    assert.deepEqual(restored.conteudo, live.conteudo);
+    assert.deepEqual(await (await anon.request(publicHome, 200)).json(), live);
   });
 
-  await t.test('logout instrui o navegador a limpar o cookie', async () => {
-    const result = await request('/api/auth/logout', 200, { cookie, method: 'POST' });
-    assert.match(result.headers.get('set-cookie'), /session=;.*(?:Max-Age=0|Expires=)/i);
-    await request('/api/auth/me', 401);
+  await t.test('logout invalida a sessão no servidor', async () => {
+    const previousCookie = admin.cookie;
+    await admin.mutation('/api/auth/logout', 204, 'POST');
+    admin.cookie = previousCookie;
+    await admin.request('/api/auth/me', 401);
+    await admin.request(home + '/rascunho', 401);
   });
 });
