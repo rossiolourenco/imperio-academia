@@ -1,297 +1,35 @@
-<!DOCTYPE html>
-
+<!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Admin do Portal | Império Fitness</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&amp;family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
 
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin do Portal | Império Fitness</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
 </head>
+
 <body>
-<div class="layout">
-<aside class="sidebar unified-sidebar">
-<div class="ubrand">IMPÉRIO <b>FITNESS</b><small>PAINEL ADMINISTRATIVO</small></div>
-<div class="ulabel">ÁREAS DO ADMIN</div>
-<a class="uadmin" href="admin-home.html#inicio">Admin da Home</a>
-<div class="usub" hidden="" id="homeMenu">
-<div class="ulabel">ADMIN DA HOME</div><a class="unav" data-home="inicio" href="admin-home.html#inicio">Início</a><a class="unav" data-home="banner" href="admin-home.html#banner">Banner</a><a class="unav" data-home="apresentacao" href="admin-home.html#apresentacao">Apresentação</a><a class="unav" data-home="planos" href="admin-home.html#planos">Planos</a><a class="unav" data-home="galeria" href="admin-home.html#galeria">Galeria de fotos</a><a class="unav" data-home="contato" href="admin-home.html#contato">Contato e redes sociais</a><a class="unav" data-home="identidade" href="admin-home.html#identidade">Identidade visual</a><a class="unav" data-home="publicacao" href="admin-home.html#publicacao">Prévia e publicação</a>
-</div>
-<a class="uadmin uactive" href="admin-portal.html#visao">Admin do Portal</a>
-<div class="usub" id="portalMenu">
-<div class="ulabel">PORTAL DO ALUNO</div><a class="unav" data-portal="visao" href="#visao">Visão geral dos alunos</a><a class="unav" data-portal="cadastrar" href="#cadastrar">Cadastrar aluno</a><a class="unav" data-portal="treinos" href="#treinos">Gestão de treinos</a><a class="unav" data-portal="planos" href="#planos">Planos e mensalidades</a><a class="unav" data-portal="notificacoes" href="#notificacoes">Notificações dos alunos</a>
-</div>
-<div class="ufooter"><a href="portal-aluno.html">Visualizar Portal do Aluno</a></div>
-<div class="side-links" id="sideLinks" style="display:none!important"></div>
-</aside>
-<main>
-<div class="toplinks" style="margin-bottom:16px"><a href="admin-home.html">Admin da Home</a><a class="current" href="#visao">Admin do Portal</a></div>
-<div class="alert"></div>
-<div class="alert"></div>
-<div class="alert">Link de ativação do
-                aluno (válido por 48 horas): <a style="text-decoration:underline;overflow-wrap:anywhere"></a>. Entregue apenas ao aluno responsável.
-            </div>
-<section class="section active" id="visao">
-<div class="heading">
-<h1>VISÃO GERAL DOS ALUNOS</h1>
-<p>Dados sincronizados com o banco de dados. As alterações operacionais são salvas imediatamente.
-                    </p>
-</div>
-<h2>PAINEL ADMIN DO ALUNO</h2>
-<p>Gerencie a jornada do aluno, do cadastro à evolução dos treinos.</p>
-<div class="stats">
-<div class="stat"><small>Alunos cadastrados</small><strong>0</strong></div>
-<div class="stat"><small>Planos ativos</small><strong>0</strong></div>
-<div class="stat"><small>Facial pendente</small><strong>0</strong></div>
-<div class="stat"><small>Solicitações em análise</small><strong>0</strong></div>
-</div>
-<div class="card">
-<h2>ACESSOS RÁPIDOS</h2>
-<div class="quick"><button class="btn primary" onclick="showSection('cadastrar')">+ Cadastrar
-                            aluno</button><button class="btn" onclick="showSection('treinos')">Gerenciar
-                            treinos</button><button class="btn" onclick="showSection('planos')">Planos e
-                            mensalidades</button><button class="btn" onclick="showSection('notificacoes')">Notificações</button></div>
-</div>
-<div class="card">
-<h2>ALUNOS CADASTRADOS</h2>
-<p>Clique no aluno para consultar seus dados, plano e situação.</p>
-<p>Nenhum aluno cadastrado.</p>
-</div>
-<div class="card">
-<h2>SOLICITAÇÕES DE MATRÍCULA</h2>
-<div class="tablewrap">
-<table>
-<thead>
-<tr>
-<th>Aluno</th>
-<th>Plano</th>
-<th>Data</th>
-<th>Situação</th>
-<th>Ação</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
-</div>
-</div>
-<div class="card"><h3>Alunos cadastrados — demonstração</h3><div class="item"><div><strong>Mariana Costa</strong><small>mariana@exemplo.com</small></div><button class="btn" data-celular="(91) 99999-1001" data-email="mariana@exemplo.com" data-facial="CONCLUIDO" data-id="1" data-nascimento="2002-03-10" data-nome="Mariana Costa" data-plano="Acesso livre" data-situacao="ATIVO" data-vencimento="2026-12-10" onclick="openAluno(this)" type="button">Ver detalhes</button></div><div class="item"><div><strong>Lucas Almeida</strong><small>lucas@exemplo.com</small></div><button class="btn" data-celular="(91) 99999-1002" data-email="lucas@exemplo.com" data-facial="PENDENTE" data-id="2" data-nascimento="2001-08-14" data-nome="Lucas Almeida" data-plano="3 acessos por semana" data-situacao="AGUARDANDO" data-vencimento="2026-12-18" onclick="openAluno(this)" type="button">Ver detalhes</button></div></div></section>
-<section class="section" id="cadastrar">
-<div class="heading">
-<h1>CADASTRAR ALUNO</h1>
-<p>A recepção cadastra o aluno, define seu plano e entrega um convite para ele criar a própria
-                        senha.</p>
-</div>
-<div class="card">
-<h2>NOVO ALUNO</h2>
-<form action="#" data-demo="true" method="post">
-<div class="grid">
-<div class="field"><label>Nome completo *</label><input maxlength="150" minlength="3" name="nome" placeholder="Nome do aluno" required=""/></div>
-<div class="field"><label>E-mail *</label><input name="email" placeholder="aluno@exemplo.com" required="" type="email"/></div>
-<div class="field"><label>Celular / WhatsApp *</label><input name="celular" placeholder="(91) 99999-9999" required=""/></div>
-<div class="field"><label>Data de nascimento *</label><input name="dataNascimento" required="" type="date"/></div>
-<div class="field"><label>Plano contratado</label><select name="plano">
-<option value="3 acessos por semana">3 acessos por semana</option>
-<option value="2 acessos por semana">2 acessos por semana</option>
-<option value="Acesso livre">Acesso livre</option>
-</select></div>
-<div class="field"><label>Situação inicial</label><select name="situacao">
-<option value="AGUARDANDO">Aguardando ativação/pagamento</option>
-<option value="ATIVO">Ativo</option>
-<option value="SUSPENSO">Suspenso</option>
-<option value="VENCIDO">Vencido</option>
-</select></div>
-<div class="field"><label>Cadastro facial</label><select name="facial">
-<option value="PELO_APLICATIVO">Pelo aplicativo</option>
-<option value="PENDENTE">Pendente</option>
-<option value="CONCLUIDO">Concluído</option>
-</select></div>
-<div class="field"><label>Modelo de treino inicial</label><select name="modeloId">
-<option value="">Selecionar depois</option>
-</select></div>
-</div>
-<div class="actions"><button class="btn primary" type="submit">Cadastrar aluno</button><button class="btn" type="reset">Limpar campos</button></div>
-</form>
-<p class="muted">A senha nunca é definida pela recepção. O aluno recebe um link de ativação com
-                        validade de 48 horas.</p>
-</div>
-</section>
-<section class="section" id="treinos">
-<div class="heading">
-<h1>GESTÃO DE TREINOS</h1>
-<p>Crie e renomeie modelos oficiais, defina exercícios e atribua fichas a cada aluno. Atribuições
-                        devem ser realizadas por profissional habilitado.</p>
-</div>
-<div class="card">
-<h2>CRIAR MODELO DE TREINO</h2>
-<form action="#" data-demo="true" id="modeloForm" method="post"><input disabled="" id="modeloId" name="id" type="hidden"/>
-<div class="grid">
-<div class="field"><label>Nome do modelo *</label><input id="modeloNome" maxlength="120" name="nome" placeholder="Ex.: ABC — Iniciante" required=""/></div>
-<div class="field"><label>Divisão</label><select id="modeloDivisao" name="divisao">
-<option value="ABC">ABC</option>
-<option value="AB">AB</option>
-<option value="FUNCIONAL">Funcional</option>
-<option value="OUTRO">Outro</option>
-</select></div>
-<div class="field full"><label>Exercícios do modelo (um por linha; exercício — séries x
-                                    repetições)</label><textarea id="modeloExercicios" name="exercicios" placeholder="Agachamento — 3 x 12
-Leg press — 3 x 12" required=""></textarea></div>
-</div>
-<div class="actions"><button class="btn primary" id="modeloSubmit" type="submit">+ Salvar
-                                modelo</button><button class="btn" onclick="resetModelo()" type="button">Novo
-                                modelo</button></div>
-</form>
-</div>
-<div class="card">
-<h2>MODELOS DISPONÍVEIS PARA O ALUNO</h2>
-<p>Nenhum modelo cadastrado.</p>
-</div>
-<div class="card">
-<h2>ATRIBUIR TREINO A UM ALUNO</h2>
-<form action="#" data-demo="true" method="post">
-<div class="grid">
-<div class="field"><label>Aluno</label><select name="alunoId" required="">
-<option value="">Selecione</option>
-</select></div>
-<div class="field"><label>Modelo</label><select name="modeloId" required="">
-<option value="">Selecione</option>
-</select></div>
-</div>
-<div class="actions"><button class="btn primary" type="submit">Atribuir treino</button></div>
-</form>
-<p class="note">O aluno também poderá personalizar sua ficha pessoal. Treinos atribuídos
-                        oficialmente devem ser feitos por profissional habilitado.</p>
-</div>
-<div class="card"><h3>Modelos cadastrados — demonstração</h3><div class="item"><div><strong>Treino ABC — Iniciante</strong><small>Divisão ABC</small></div><button class="btn" data-divisao="ABC" data-exercicios="A: Peito e tríceps; B: Costas e bíceps; C: Pernas" data-id="1" data-nome="Treino ABC — Iniciante" onclick="editModelo(this)" type="button">Editar modelo</button></div></div></section>
-<section class="section" id="planos">
-<div class="heading">
-<h1>PLANOS DOS ALUNOS</h1>
-<p>Gerencie planos e mensalidades. Pagamentos recebidos em espécie podem ser registrados pela
-                        recepção.</p>
-</div>
-<div class="card">
-<h2>SITUAÇÃO DOS ALUNOS</h2>
-<p>Nenhum aluno cadastrado.</p>
-</div>
-<div class="card">
-<h2>HISTÓRICO DE PAGAMENTOS</h2>
-<div class="tablewrap">
-<table>
-<thead>
-<tr>
-<th>Aluno</th>
-<th>Valor (R$)</th>
-<th>Forma</th>
-<th>Data</th>
-<th>Vencimento</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
-</div>
-<p>Nenhum pagamento registrado.</p>
-</div>
-<div class="card">
-<h2>REGRAS DE ACESSO</h2>
-<div class="note">Planos 2x e 3x: limites de acesso semanais conforme o contrato. Planos vencidos ou
-                        suspensos devem ser regularizados na recepção. A gestão de catraca não faz parte deste painel.
-                    </div>
-</div>
-<div class="card"><h3>Planos dos alunos — demonstração</h3><div class="item"><div><strong>Mariana Costa</strong><small>Acesso livre</small></div><button class="btn" data-id="1" data-nome="Mariana Costa" data-plano="Acesso livre" data-situacao="ATIVO" data-vencimento="2026-12-10" onclick="openPlano(this)" type="button">Gerenciar plano</button></div></div></section>
-<section class="section" id="notificacoes">
-<div class="heading">
-<h1>NOTIFICAÇÕES DOS ALUNOS</h1>
-<p>Personalize mensagens para todos os alunos, alunos ativos ou um aluno específico. Cada aluno pode
-                        ativar ou desativar todas as notificações em seu Perfil.</p>
-</div>
-<div class="card">
-<h2>CRIAR NOVA NOTIFICAÇÃO</h2>
-<form action="#" data-demo="true" method="post">
-<div class="grid">
-<div class="field"><label>Título da notificação</label><input maxlength="120" name="titulo" placeholder="Ex.: Horário especial de funcionamento" required=""/></div>
-<div class="field"><label>Categoria</label><select name="categoria">
-<option value="GERAL">Aviso geral</option>
-<option value="TREINOS">Treinos</option>
-<option value="MENSALIDADES">Mensalidades</option>
-<option value="PROMOCOES">Promoções</option>
-</select></div>
-<div class="field full"><label>Mensagem</label><textarea maxlength="2000" name="mensagem" placeholder="Escreva a mensagem que os alunos receberão..." required=""></textarea></div>
-<div class="field"><label>Destinatários</label><select id="destinatarios" name="destinatarios" onchange="document.getElementById('alunoDestino').classList.toggle('hidden',this.value!=='ALUNO')">
-<option value="TODOS">Todos os alunos</option>
-<option value="ATIVOS">Somente alunos ativos</option>
-<option value="ALUNO">Um aluno específico</option>
-</select></div>
-<div class="field hidden" id="alunoDestino"><label>Aluno</label><select name="alunoId">
-<option value="">Selecione um aluno</option>
-</select></div>
-</div>
-<div class="actions"><button class="btn primary" type="submit">Enviar notificação</button></div>
-</form>
-</div>
-<div class="card">
-<h2>HISTÓRICO DE NOTIFICAÇÕES</h2>
-<p>Nenhuma notificação enviada.</p>
-</div>
-<div class="card"><h3>Histórico — demonstração</h3><div class="item"><div><strong>Boas-vindas aos alunos</strong><small>Mensagem de boas-vindas após a matrícula.</small></div><span class="pill warn">TODOS</span></div></div></section>
-<dialog class="modal" id="alunoModal">
-<h2>DETALHES DO ALUNO</h2>
-<div id="alunoDetalhes"></div>
-<form action="#" data-demo="true" id="alunoDadosForm" method="post">
-<div class="grid">
-<div class="field"><label>Nome completo</label><input id="editAlunoNome" name="nome" required=""/>
-</div>
-<div class="field"><label>Celular</label><input id="editAlunoCelular" name="celular" required=""/>
-</div>
-<div class="field"><label>Data de nascimento</label><input id="editAlunoNascimento" name="dataNascimento" required="" type="date"/></div>
-<div class="field"><label>Cadastro facial</label><select id="editAlunoFacial" name="facial">
-<option value="PELO_APLICATIVO">Pelo aplicativo</option>
-<option value="PENDENTE">Pendente</option>
-<option value="CONCLUIDO">Concluído</option>
-</select></div>
-</div>
-<div class="actions"><button class="btn primary" type="submit">Salvar dados do aluno</button></div>
-</form>
-<div class="actions"><button class="btn" onclick="document.getElementById('alunoModal').close()">Fechar</button></div>
-</dialog>
-<dialog class="modal" id="planoModal">
-<h2 id="planoAlunoNome">ALTERAR PLANO</h2>
-<form action="#" data-demo="true" id="planoForm" method="post">
-<div class="grid">
-<div class="field"><label>Plano contratado</label><select id="planoNome" name="plano">
-<option>3 acessos por semana</option>
-<option>2 acessos por semana</option>
-<option>Acesso livre</option>
-</select></div>
-<div class="field"><label>Situação</label><select id="planoSituacao" name="situacao">
-<option value="AGUARDANDO">Aguardando pagamento</option>
-<option value="ATIVO">Ativo</option>
-<option value="VENCIDO">Vencido</option>
-<option value="SUSPENSO">Suspenso</option>
-<option value="CANCELADO">Cancelado</option>
-</select></div>
-<div class="field"><label>Vencimento</label><input id="planoVencimento" name="vencimento" type="date"/></div>
-</div>
-<div class="actions"><button class="btn primary" type="submit">Salvar situação</button></div>
-</form>
-<h3 style="margin-top:24px">REGISTRAR PAGAMENTO</h3>
-<form action="#" data-demo="true" id="pagamentoForm" method="post">
-<div class="grid">
-<div class="field"><label>Valor recebido (R$)</label><input max="100000" min="0.01" name="valor" required="" step="0.01" type="number"/></div>
-<div class="field"><label>Forma</label><select name="forma">
-<option value="DINHEIRO">Dinheiro</option>
-<option value="PIX">PIX</option>
-<option value="CARTAO">Cartão</option>
-<option value="TRANSFERENCIA">Transferência</option>
-</select></div>
-<div class="field"><label>Próximo vencimento</label><input name="vencimento" required="" type="date"/></div>
-</div>
-<div class="actions"><button class="btn primary" type="submit">Confirmar pagamento e
-                            ativar</button><button class="btn" onclick="document.getElementById('planoModal').close()" type="button">Fechar</button></div>
-</form>
-</dialog>
-</main>
-</div>
-  <script type="module" src="/src/main.js"></script>
+    <div class="layout">
+        <aside class="sidebar unified-sidebar">
+            <div class="ubrand">IMPÉRIO <b>FITNESS</b><small>PAINEL ADMINISTRATIVO</small></div>
+            <div class="ulabel">ÁREAS DO ADMIN</div><a class="uadmin" href="/admin/home">Admin da Home</a><a
+                class="uadmin uactive" href="#visao">Admin do Portal</a>
+            <nav class="usub" id="nav"></nav>
+            <div class="ufooter"><a href="/portal.html">Visualizar Portal do Aluno</a></div>
+        </aside>
+        <main>
+            <div class="toplinks"><a href="/admin/home">Admin da Home</a><a class="current" href="#visao">Admin do
+                    Portal</a></div>
+            <div class="note">Ambiente demonstrativo · Dados salvos neste navegador · Sem cobranças reais ou envio
+                externo de mensagens.</div>
+            <div id="feedback" role="status" aria-live="polite"></div>
+            <div id="screen"></div>
+        </main>
+    </div>
+    <dialog class="modal" id="modal"></dialog>
+    <script type="module" src="/src/main.js"></script>
 </body>
+
 </html>
