@@ -68,7 +68,10 @@ public class SecurityConfig {
                 h.contentSecurityPolicy(
                     c ->
                         c.policyDirectives(
-                            "default-src 'self'; frame-ancestors 'none'; object-src 'none'")))
+                            "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4;"
+                                + " style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;"
+                                + " font-src 'self' https://fonts.gstatic.com; img-src 'self' data:;"
+                                + " frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")))
         .authorizeHttpRequests(
             a -> {
               a.requestMatchers(
@@ -99,6 +102,7 @@ public class SecurityConfig {
                       "/",
                       "/index.html",
                       "/cadastro.html",
+                      "/auth.js",
                       "/portal.html",
                       "/home/**",
                       "/logo.jpeg")

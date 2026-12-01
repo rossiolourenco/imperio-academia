@@ -52,6 +52,11 @@ public class ApiErrors {
     return problem(413, "Arquivo excede o limite permitido.");
   }
 
+  @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+  ResponseEntity<ProblemDetail> notFound(Exception ex) {
+    return problem(404, "Página ou arquivo não encontrado.");
+  }
+
   @ExceptionHandler(Exception.class)
   ResponseEntity<ProblemDetail> unexpected(Exception ex) {
     String reference = UUID.randomUUID().toString();

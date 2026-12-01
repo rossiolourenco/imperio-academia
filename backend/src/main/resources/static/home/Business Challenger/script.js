@@ -1,5 +1,5 @@
 // Dados padrão e endereços usados pela Home.
-const CADASTRO_URL = 'cadastro.html';
+const CADASTRO_URL = '/cadastro.html';
 
 const DEFAULT = {
   banner: {

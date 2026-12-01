@@ -116,7 +116,7 @@
                 <div class="max-w-xl mx-auto">
                     <div class="flex justify-center mb-6"><img src="./logo.jpeg" alt="Império Fitness Academia"
                             class="h-28 w-28 sm:h-36 sm:w-36 object-contain rounded-2xl drop-shadow-[0_12px_28px_rgba(255,194,26,0.18)]"
-                            onerror="this.hidden=true"></div>
+                            ></div>
                     <div class="lg:hidden mb-8">
                         <p class="text-xs uppercase tracking-[.2em] text-amber-400 font-bold">Portal do Cliente</p>
                         <h1 class="text-4xl font-black mt-2 uppercase">Seu próximo nível começa aqui.</h1>
@@ -124,10 +124,10 @@
                     <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-zinc-950/70 border border-zinc-800 mb-8"
                         role="tablist" aria-label="Acesso à conta">
                         <button id="tab-cadastro" class="tab rounded-lg py-3 font-bold text-sm border" type="button"
-                            role="tab" aria-controls="painel-cadastro" onclick="switchMode('cadastro')">Criar
+                            role="tab" aria-controls="painel-cadastro">Criar
                             conta</button>
                         <button id="tab-login" class="tab rounded-lg py-3 font-bold text-sm border" type="button"
-                            role="tab" aria-controls="painel-login" onclick="switchMode('login')">Entrar</button>
+                            role="tab" aria-controls="painel-login">Entrar</button>
                     </div>
                     <div th:if="${erro}" style="display:none" th:style="${erro} ? '' : 'display:none'" role="alert"
                         class="mb-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
@@ -165,13 +165,11 @@
                             </div>
                             <div><label for="senha" class="block text-sm font-semibold mb-2">Senha segura</label>
                                 <div class="relative"><input class="auth-field pr-20" id="senha" name="senha"
-                                        type="password" autocomplete="new-password" minlength="10" maxlength="72"
+                                        type="password" autocomplete="new-password" minlength="12" maxlength="64"
                                         required placeholder="Crie uma senha forte"><button type="button"
                                         class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-400 hover:text-amber-200"
-                                        onclick="togglePassword('senha',this)"
                                         aria-label="Mostrar senha">Mostrar</button></div>
-                                <p class="mt-2 text-xs leading-5 text-zinc-400">Mínimo de 10 caracteres, com maiúscula,
-                                    minúscula, número e símbolo.</p>
+                                <p class="mt-2 text-xs leading-5 text-zinc-400">Use entre 12 e 64 caracteres.</p>
                             </div>
                             <button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR
                                 MINHA CONTA →</button>
@@ -191,7 +189,6 @@
                                         type="password" autocomplete="current-password" required
                                         placeholder="Sua senha"><button type="button"
                                         class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-400 hover:text-amber-200"
-                                        onclick="togglePassword('login-senha',this)"
                                         aria-label="Mostrar senha">Mostrar</button></div>
                             </div>
                             <button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold">ENTRAR NA
@@ -204,96 +201,7 @@
             </section>
         </div>
     </main>
-    <script th:inline="javascript">
-        const initialMode = /*[[${modo}]]*/ 'cadastro';
-        function switchMode(mode) {
-            const login = mode === 'login';
-            document.getElementById('painel-cadastro').hidden = login;
-            document.getElementById('painel-login').hidden = !login;
-            document.getElementById('tab-cadastro').setAttribute('aria-selected', String(!login));
-            document.getElementById('tab-login').setAttribute('aria-selected', String(login));
-        }
-        function togglePassword(id, button) { const el = document.getElementById(id); const visible = el.type === 'password'; el.type = visible ? 'text' : 'password'; button.textContent = visible ? 'Ocultar' : 'Mostrar'; button.setAttribute('aria-label', visible ? 'Ocultar senha' : 'Mostrar senha') }
-        document.getElementById('form-cadastro').addEventListener('submit', function (event) {
-            const name = document.getElementById('nome'), pass = document.getElementById('senha'), phone = document.getElementById('celular'), birth = document.getElementById('dataNascimento');
-            if (!name.value.trim().includes(' ')) { name.setCustomValidity('Informe nome e sobrenome.') } else { name.setCustomValidity('') }
-            const strong = pass.value.length >= 10 && /[A-ZÀ-Ý]/.test(pass.value) && /[a-zà-ÿ]/.test(pass.value) && /[0-9]/.test(pass.value) && /[^\p{L}\d\s]/u.test(pass.value);
-            pass.setCustomValidity(strong ? '' : 'Use 10 caracteres ou mais, com maiúscula, minúscula, número e símbolo.');
-            const digits = phone.value.replace(/\D/g, ''); phone.setCustomValidity(digits.length === 10 || digits.length === 11 ? '' : 'Informe celular com DDD (10 ou 11 dígitos).');
-            const today = new Date().toISOString().slice(0, 10); birth.setCustomValidity(birth.value && birth.value >= today ? 'Informe uma data anterior a hoje.' : '');
-            if (!this.checkValidity()) { event.preventDefault(); this.reportValidity() }
-        });
-        ['nome', 'senha', 'celular', 'dataNascimento'].forEach(id => document.getElementById(id).addEventListener('input', e => e.target.setCustomValidity('')));
-        switchMode(initialMode);
-    </script>
-
-<script>
-(function(){
-  const API='/api';
-  let csrf=null, termsVersion='2026-11', firstPlanId=null;
-  async function init(){
-    try{
-      const r=await fetch(API+'/auth/csrf',{credentials:'include'});
-      const d=await r.json(); csrf=d;
-    }catch(e){console.error(e);}
-    try{
-      const r=await fetch(API+'/public/config'); const d=await r.json();
-      if(d.versaoTermos) termsVersion=d.versaoTermos;
-    }catch(e){}
-    try{
-      const r=await fetch(API+'/public/planos'); const d=await r.json();
-      if(d.items && d.items.length) firstPlanId=d.items[0].id;
-    }catch(e){}
-  }
-  function msg(text, error){
-    let el=document.getElementById('auth-message');
-    if(!el){ el=document.createElement('div'); el.id='auth-message'; el.className='mb-5 rounded-xl border px-4 py-3 text-sm'; document.querySelector('.max-w-xl')?.prepend(el); }
-    el.textContent=text;
-    el.className='mb-5 rounded-xl border px-4 py-3 text-sm '+(error?'border-red-500/40 bg-red-500/10 text-red-200':'border-emerald-500/40 bg-emerald-500/10 text-emerald-200');
-  }
-  async function api(path, method, body){
-    if(!csrf) await init();
-    const headers={};
-    if(method!=='GET') headers[csrf.headerName]=csrf.token;
-    if(body!==undefined) headers['Content-Type']='application/json';
-    const r=await fetch(API+path,{method,credentials:'include',headers,body:body===undefined?undefined:JSON.stringify(body)});
-    const data=r.status===204?null:await r.json().catch(()=>null);
-    if(!r.ok) throw Object.assign(new Error((data&&data.detail)||'Falha na solicitação'),{status:r.status,data});
-    return data;
-  }
-  document.addEventListener('DOMContentLoaded', async ()=>{ await init();
-    const regForm=document.getElementById('form-cadastro');
-    if(regForm) regForm.addEventListener('submit', async (e)=>{
-      e.preventDefault(); e.stopImmediatePropagation();
-      try{
-        const payload={
-          nome:document.getElementById('nome').value.trim(),
-          email:document.getElementById('email').value.trim(),
-          celular:document.getElementById('celular').value,
-          dataNascimento:document.getElementById('dataNascimento').value,
-          planoId:firstPlanId,
-          senha:document.getElementById('senha').value,
-          confirmacaoSenha:document.getElementById('senha').value,
-          aceite:true,
-          versaoTermos:termsVersion
-        };
-        await api('/auth/register','POST',payload);
-        msg('Cadastro realizado com sucesso. Verifique seu e-mail para ativação e depois entre.',false);
-        switchMode('login');
-      }catch(err){ msg(err.message||'Falha no cadastro.',true); }
-    }, true);
-    const loginForm=document.querySelector('#painel-login form');
-    if(loginForm) loginForm.addEventListener('submit', async (e)=>{
-      e.preventDefault(); e.stopImmediatePropagation();
-      try{
-        await api('/auth/login','POST',{email:document.getElementById('login-email').value.trim(), senha:document.getElementById('login-senha').value});
-        msg('Login realizado com sucesso. Redirecionando...',false);
-        setTimeout(()=>location.href='/portal.html',700);
-      }catch(err){ msg(err.message||'Falha no login.',true); }
-    }, true);
-  });
-})();
-</script>
+    <script src="/auth.js" defer></script>
 </body>
 
 </html>
