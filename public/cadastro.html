@@ -147,7 +147,7 @@
                             matrícula.</p>
                         <form method="post" action="/cadastro" class="space-y-4" id="form-cadastro">
                             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-                            <input type="hidden" name="plano" th:value="${plano}">
+                            <div><label for="planoId">Plano desejado</label><select id="planoId" class="auth-field" required></select></div>
                             <div><label for="nome" class="block text-sm font-semibold mb-2">Nome completo</label><input
                                     class="auth-field" id="nome" name="nome" type="text" autocomplete="name"
                                     minlength="3" maxlength="150" required placeholder="Seu nome e sobrenome"></div>
@@ -171,6 +171,8 @@
                                         aria-label="Mostrar senha">Mostrar</button></div>
                                 <p class="mt-2 text-xs leading-5 text-zinc-400">Use entre 12 e 64 caracteres.</p>
                             </div>
+                            <div><label for="confirmacaoSenha">Confirme sua senha</label><input id="confirmacaoSenha" class="auth-field" type="password" required minlength="12" maxlength="64"></div>
+                            <label><input id="aceite" type="checkbox" required> Aceito o uso dos dados fictícios para a apresentação acadêmica.</label>
                             <button type="submit" class="gold-button w-full rounded-xl py-4 font-extrabold mt-2">CRIAR
                                 MINHA CONTA →</button>
                         </form>
@@ -195,6 +197,7 @@
                                 MINHA CONTA →</button>
                         </form>
                     </div>
+                    <p class="mt-8 text-center text-xs text-zinc-500"><a href="/">Voltar à Home</a> · <a href="/cadastro.html?admin=1#login">Acesso administrativo</a></p>
                     <p class="mt-8 text-center text-xs text-zinc-500">Seus dados são utilizados para o cadastro e
                         gerenciamento da sua matrícula.</p>
                 </div>

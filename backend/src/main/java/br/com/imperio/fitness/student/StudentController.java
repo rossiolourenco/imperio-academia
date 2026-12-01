@@ -86,4 +86,20 @@ public class StudentController {
       @Valid @RequestBody StudentDtos.AdminProfile body) {
     return service.updateAdmin(actor, id, body);
   }
+
+  @PostMapping("/api/admin/alunos/{id}/ativacao")
+  public ResponseEntity<Map<String, String>> activation(
+      @AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .body(Map.of("token", auth.activationLink(id, actor.id())));
+  }
+
+  @PostMapping("/api/admin/alunos/{id}/recuperacao")
+  public ResponseEntity<Map<String, String>> recovery(
+      @AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .body(Map.of("token", auth.recoveryLink(id, actor.id())));
+  }
 }

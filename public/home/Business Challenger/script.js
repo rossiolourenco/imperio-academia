@@ -126,7 +126,25 @@ function getPageData() {
   }
 }
 
-const data = getPageData();
+const data = clone(DEFAULT);
+async function loadPublished() {
+  const [homeResponse,plansResponse] = await Promise.all([fetch('/api/public/home',{cache:'no-store'}),fetch('/api/public/planos?size=100')]);
+  if(!homeResponse.ok||!plansResponse.ok) throw new Error('Não foi possível carregar a Home.');
+  const home=await homeResponse.json(), catalog=(await plansResponse.json()).items;
+  const media=id=>id?location.origin+'/api/public/midias/'+id:'';
+  const content=home.conteudo;
+  data.plans=catalog.map(p=>({id:p.id,name:p.nome,description:p.descricao,price:Number(p.precoAtual).toLocaleString('pt-BR',{minimumFractionDigits:2}),period:p.periodicidade,benefits:p.beneficiosJson,active:true,featured:false}));
+  if(content){
+    const b=content.banner,a=content.apresentacao,c=content.contato;
+    data.banner={title:b.titulo,description:b.descricao,button:b.textoBotao,target:b.destinoBotao,active:b.ativo,image:media(b.imagemId)};
+    data.about={title:a.titulo,description:a.descricao,image:media(a.imagemId),features:a.diferenciais.map(f=>({title:f.titulo,description:f.descricao,active:f.ativo}))};
+    data.contact={whatsapp:c.whatsapp,waLink:c.waLink,instagram:c.instagram,igLink:c.igLink,address:c.endereco,hours:c.horarios,other:c.outros};
+    data.gallery=content.galeria.map(g=>({image:media(g.arquivoId),caption:g.legenda,visible:g.ativo}));
+    data.plans=content.planos.map(p=>({id:p.planoId,name:p.nomeExibicao,description:p.descricao,price:Number(p.precoExibicao).toLocaleString('pt-BR',{minimumFractionDigits:2}),period:p.periodicidade,benefits:p.beneficiosJson||[],active:catalog.some(c=>c.id===p.planoId),featured:p.destaque}));
+    Object.entries(content.identidade||{}).forEach(([name,value])=>{if(/^#[0-9a-f]{6}$/i.test(value))document.documentElement.style.setProperty('--'+name,value);});
+  }
+  return data;
+}
 const $ = selector => document.querySelector(selector);
 const CONTACT_ICONS = {
   whatsapp: '<svg class="contact-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5a8.4 8.4 0 0 1-12.4 7.4L4 20l1.2-3.5A8.4 8.4 0 1 1 20 11.5Z"></path><path d="M9 8.5c.3 2.5 2 4.2 4.5 5l1-1 2 1c-.2 1.4-1.1 2.1-2.5 2-3.8-.4-6.7-3.4-7-7.1C7 7 7.8 6 9.2 6l.9 2Z"></path></svg>',
@@ -160,7 +178,8 @@ function renderBanner() {
   $('#heroTitle').textContent = banner.title;
   $('#heroDesc').textContent = banner.description;
   $('#heroButton').textContent = `${banner.button} →`;
-  $('#heroButton').href = /^#[\w-]+$/.test(banner.target) ? banner.target : '#planos';
+  $('#heroButton').href = /^#(?:planos|contato|academia)$/.test(banner.target) ? banner.target :
+    /^\/cadastro(?:-login)?\.html(?:\?plano=[a-f0-9-]{36})?$/.test(banner.target) ? banner.target.replace('/cadastro-login.html','/cadastro.html') : '/cadastro.html';
 
   const imageUrl = safeUrl(banner.image);
   if (imageUrl) {
@@ -213,8 +232,8 @@ function renderPlans() {
 // Renderiza a galeria com imagens carregadas sob demanda.
 function renderGallery() {
   const savedGallery = Array.isArray(data.gallery) ? data.gallery : [];
-  const galleryItems = DEFAULT.gallery.map((fallback, index) => {
-    const saved = savedGallery[index] || {};
+  const galleryItems = savedGallery.map((saved, index) => {
+    const fallback=DEFAULT.gallery[index]||{};
     const savedCaption = String(saved.caption ?? '');
     const image = safeImageUrl(saved.image) ? saved.image : fallback.image;
 
@@ -224,7 +243,7 @@ function renderGallery() {
       caption: savedCaption && !/^foto\s*\d+$/i.test(savedCaption) ? savedCaption : fallback.caption,
       image
     };
-  }).concat(savedGallery.slice(DEFAULT.gallery.length));
+  });
 
   $('#gallery').innerHTML = galleryItems
     .filter(item => item.visible)
@@ -351,4 +370,4 @@ function initHome() {
   setupEntranceAnimation();
 }
 
-initHome();
+loadPublished().then(initHome).catch(error=>{data.plans=[];initHome();toast(error.message);});

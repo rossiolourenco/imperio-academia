@@ -146,6 +146,48 @@ public class AuthService {
         .ifPresent(u -> issue((UUID) u.get("id"), (String) u.get("email"), "RECUPERACAO"));
   }
 
+  @Transactional
+  public String activationLink(UUID student, UUID admin) {
+    return manualLink(student, admin, false);
+  }
+
+  @Transactional
+  public String recoveryLink(UUID student, UUID admin) {
+    return manualLink(student, admin, true);
+  }
+
+  private String manualLink(UUID student, UUID admin, boolean recovery) {
+    var account =
+        sql.one(
+            "SELECT u.id,u.ativo FROM usuario u JOIN aluno a ON a.usuario_id=u.id WHERE a.id=? FOR UPDATE OF u",
+            student);
+    require(
+        recovery == Boolean.TRUE.equals(account.get("ativo")),
+        recovery ? "Conta inativa; utilize o convite de ativação." : "Conta já ativa.");
+    String type = recovery ? "RECUPERACAO" : "ATIVACAO";
+    Duration validity = recovery ? Duration.ofMinutes(30) : Duration.ofHours(48);
+    UUID user = (UUID) account.get("id");
+    String token = randomToken();
+    sql.update(
+        "UPDATE token_seguranca SET usado_em=now() WHERE usuario_id=? AND tipo=? AND usado_em IS NULL",
+        user,
+        type);
+    sql.update(
+        "INSERT INTO token_seguranca(usuario_id,tipo,token_hash,expira_em) VALUES(?,?,?,?)",
+        user,
+        type,
+        RateLimiter.hash(token),
+        java.sql.Timestamp.from(Instant.now().plus(validity)));
+    audit.record(
+        admin,
+        "aluno",
+        student,
+        recovery ? "RECUPERACAO_MANUAL" : "CONVITE_MANUAL",
+        null,
+        Map.of("validadeMinutos", validity.toMinutes()));
+    return token;
+  }
+
   private void issue(UUID user, String email, String type) {
     issue(user, email, type, null);
   }

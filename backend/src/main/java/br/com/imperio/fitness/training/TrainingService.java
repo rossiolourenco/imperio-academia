@@ -31,6 +31,13 @@ public class TrainingService {
     return sql.page("SELECT * FROM exercicio WHERE ativo ORDER BY nome,id", page, size);
   }
 
+  public SqlRepository.Page exercises(boolean admin, int page, int size) {
+    return sql.page(
+        "SELECT * FROM exercicio" + (admin ? "" : " WHERE ativo") + " ORDER BY nome,id",
+        page,
+        size);
+  }
+
   @Transactional
   public Map<String, Object> exercise(Actor actor, UUID id, TrainingDtos.Exercise input) {
     if (input.midiaId() != null)

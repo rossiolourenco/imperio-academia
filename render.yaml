@@ -43,6 +43,12 @@ services:
         value: "false"
       - key: APP_BOOTSTRAP_ADMIN
         value: "true"
+      - key: APP_DEMO_DATA
+        value: "true"
+      - key: DEMO_STUDENT_PASSWORD
+        generateValue: true
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
       - key: BOOTSTRAP_ADMIN_EMAIL
         value: admin@imperiofitness.local
       - key: BOOTSTRAP_ADMIN_NAME

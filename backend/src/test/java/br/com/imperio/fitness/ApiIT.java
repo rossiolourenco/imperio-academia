@@ -304,11 +304,11 @@ class ApiIT {
     assertThat(
             sql.count(
                 "SELECT count(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL"))
-        .isEqualTo(7);
+        .isEqualTo(10);
     assertThat(
             sql.count(
                 "SELECT count(*) FROM information_schema.tables WHERE table_schema='fitness'"))
-        .isEqualTo(39);
+        .isEqualTo(40);
   }
 
   @Test
@@ -506,6 +506,29 @@ class ApiIT {
             Map.of("token", captor.getValue(), "senha", PASSWORD, "confirmacaoSenha", PASSWORD),
             204);
     new Client().login("invited@example.test", false);
+  }
+
+  @Test
+  void manualRecoveryRequiresAdminRevokesPreviousLinkAndSessions() throws Exception {
+    var student = student("manual@example.test");
+    String route = "/api/admin/alunos/" + studentId(student) + "/recuperacao";
+    new Client().call("POST", route, null, 401);
+    student.call("POST", route, null, 403);
+    String first = admin.call("POST", route, null, 200).path("token").asText();
+    String second = admin.call("POST", route, null, 200).path("token").asText();
+    var anonymous = new Client();
+    anonymous.call(
+        "POST",
+        "/api/auth/reset-password",
+        Map.of("token", first, "senha", PASSWORD, "confirmacaoSenha", PASSWORD),
+        400);
+    var body = Map.of("token", second, "senha", PASSWORD, "confirmacaoSenha", PASSWORD);
+    anonymous.call("POST", "/api/auth/reset-password", body, 204);
+    student.call("GET", "/api/me", null, 401);
+    anonymous.call("POST", "/api/auth/reset-password", body, 400);
+    new Client().login("manual@example.test", false);
+    assertThat(sql.count("SELECT count(*) FROM token_seguranca WHERE token_hash=?", second))
+        .isZero();
   }
 
   @Test

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
+@org.springframework.core.annotation.Order(0)
 @ConditionalOnProperty(name = "app.bootstrap-admin", havingValue = "true")
 public class BootstrapAdmin implements ApplicationRunner {
   private final SqlRepository sql;

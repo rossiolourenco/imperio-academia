@@ -12,10 +12,9 @@ public class ProductionGuard {
       @Value("${server.servlet.session.cookie.secure}") boolean secure,
       @Value("${app.origin}") String origin,
       @Value("${app.media-dir}") String media,
-      @Value("${springdoc.api-docs.enabled}") boolean docs,
-      @Value("${spring.flyway.enabled}") boolean flyway) {
+      @Value("${springdoc.api-docs.enabled}") boolean docs) {
     if (!secure || !origin.startsWith("https://") || !Path.of(media).isAbsolute() || docs)
       throw new IllegalStateException(
-          "Production requires HTTPS cookies/origin, absolute storage, disabled public docs and separate migrations");
+          "Production requires HTTPS cookies/origin, absolute storage and disabled public docs");
   }
 }

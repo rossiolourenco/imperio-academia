@@ -93,8 +93,8 @@ export function validate(content: Content): string | null {
   if (!valid(banner.titulo, 200, true) || !valid(banner.descricao, 2000) || !valid(banner.texto_botao, 80, true)) {
     return 'Banner: informe título e texto do botão e respeite os limites de texto.';
   }
-  if (!/^(?:#(?:planos|contato|academia)|\/cadastro-login\.html(?:\?plano=[a-f0-9-]{36})?)$/.test(field(banner.destino))) {
-    return 'Banner: use #planos, #contato, #academia ou /cadastro-login.html como destino.';
+  if (!/^(?:#(?:planos|contato|academia)|\/cadastro(?:-login)?\.html(?:\?plano=[a-f0-9-]{36})?)$/.test(field(banner.destino))) {
+    return 'Banner: use #planos, #contato, #academia ou /cadastro.html como destino.';
   }
   const features = records(about.diferenciais);
   if (!valid(about.titulo, 200, true) || !valid(about.descricao, 4000) || features.length > 30 ||

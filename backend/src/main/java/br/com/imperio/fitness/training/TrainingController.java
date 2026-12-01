@@ -29,8 +29,10 @@ public class TrainingController {
 
   @GetMapping({"/api/me/exercicios", "/api/admin/exercicios"})
   public SqlRepository.Page exercises(
-      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-    return service.exercises(page, size);
+      @AuthenticationPrincipal Actor actor,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size) {
+    return service.exercises(actor.role().equals("ADMIN"), page, size);
   }
 
   @PostMapping("/api/admin/exercicios")

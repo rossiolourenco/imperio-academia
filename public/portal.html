@@ -1200,7 +1200,7 @@
     }
   </style>
   <link rel="preconnect" href="https://images.unsplash.com">
-  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script type="module" src="/portal.js"></script>
   <style id="imperio-theme">
     :root {
       --gold: #ffc21a;
@@ -1282,7 +1282,7 @@
     }
 
     .hero {
-      background: linear-gradient(90deg, #08090bef, #08090b9c), url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1400&q=78') center/cover;
+      background: linear-gradient(90deg, #08090bef, #08090b9c), url('/home/Business%20Challenger/img/hero.jpg') center/cover;
       min-height: 265px;
       border: 1px solid #49402c
     }
@@ -1573,22 +1573,22 @@
       <div class="sidefoot">
         <form action="/logout" method="post" style="margin-bottom:15px"><input type="hidden" name="_csrf"
             th:value="${_csrf.token}"><button type="submit" class="btn outline sm" style="width:100%">Sair da
-            conta</button></form><strong id="sideName">Aluno</strong>Painel pessoal · <a href="#"
-          onclick="resetDemo();return false" style="color:#e0b862">Restaurar exemplo</a>
-        <p style="font-size:10px;margin-top:12px">Recursos de treino, pagamento e catraca ainda demonstrativos</p>
+            conta</button></form><strong id="sideName">Aluno</strong>Painel pessoal · <a href="/"
+          style="color:#e0b862">Home pública</a>
+        <p style="font-size:10px;margin-top:12px">Dados salvos no PostgreSQL. Pagamentos, catraca e biometria simulados.</p>
       </div>
     </aside>
     <div class="shade" id="shade" onclick="closeMenu()"></div>
     <div class="main">
       <header class="top">
         <div style="display:flex;align-items:center;gap:13px"><button class="round mobile-open" onclick="toggleMenu()"
-            aria-label="Abrir menu"><i data-lucide="menu"></i></button>
+            aria-label="Abrir menu">☰</button>
           <div class="top-title">IMPÉRIO FITNESS <span style="padding:0 8px">/</span> <strong id="crumb">Início</strong>
           </div><span class="eyebrow" style="display:none" id="mobileBrand">IMPÉRIO FITNESS</span>
         </div>
         <div class="topright"><span class="muted" style="font-size:12px" id="topGreeting">Olá!</span><button
-            class="round" onclick="navigate('notificacoes')" aria-label="Notificações"><i data-lucide="bell"></i><span
-              class="dot" id="notDot"></span></button><button class="avatar" id="topAvatar" onclick="navigate('perfil')"
+            class="round" data-action="go" data-id="notificacoes" aria-label="Notificações">♧<span
+              class="dot" id="notDot"></span></button><button class="avatar" id="topAvatar" data-action="go" data-id="perfil"
             title="Meu perfil">AL</button></div>
       </header>
       <main class="content">
@@ -1860,8 +1860,8 @@
             </div>
           </div>
         </section>
-        <p class="footer-note">IMPÉRIO FITNESS · Protótipo navegável do painel do aluno. Dados, pagamentos, vídeos,
-          notificações e frequência são demonstrações locais.</p>
+        <p class="footer-note">IMPÉRIO FITNESS · Apresentação acadêmica. Dados e notificações persistidos no servidor.
+          Pagamentos, catraca e biometria são simulados.</p>
       </main>
     </div>
   </div>
@@ -1894,7 +1894,7 @@
     </div>
   </div>
   <div class="toast" id="toast"></div>
-  <script th:inline="javascript">
+  <script type="application/json" id="referencia-interface-original">
     // CONFIGURAÇÃO: substitua pelo WhatsApp oficial da academia (DDI + DDD + número, somente dígitos).
     // Exemplo de formato: 5591999999999. Não foi informado número real nesta conversa.
     const WHATSAPP_ACADEMIA = '';

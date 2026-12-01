@@ -1,34 +1,43 @@
 # Império Fitness
 
-Sistema acadêmico integrado: Spring Boot 3.5 (Java 21) + PostgreSQL, com
-front-end estático servido pela própria API.
+Projeto acadêmico integrado: Java 21, Spring Boot, PostgreSQL e interfaces dos integrantes, servidas pelo mesmo serviço.
 
-## Execução local
+## Executar
 
-1. Suba um PostgreSQL e crie o usuário/banco `fitness_app` / `imperio_fitness`.
-2. Copie `.env.example` para o ambiente e ajuste as variáveis.
-3. Crie o arquivo de senha do administrador (owner-only):
-   ```bash
-   printf 'Str0ng!DemoPass#2026' > /tmp/bootstrap-admin-password
-   chmod 600 /tmp/bootstrap-admin-password
+1. Configure PostgreSQL e exporte as variáveis de `.env.example` (Spring não carrega esse arquivo automaticamente).
+2. Gere uma senha administrativa privada:
+   ```sh
+   umask 077
+   openssl rand -base64 24 > /tmp/bootstrap-admin-password
    ```
-4. Inicie a API:
-   ```bash
-   cd backend
-   mvn spring-boot:run
-   ```
-5. Acesse `http://localhost:8080/`.
+3. Execute `npm ci && npm run build`.
+4. Execute `cd backend && ./mvnw spring-boot:run`.
+5. Abra `http://localhost:8080/`.
 
-Credenciais demonstrativas são geradas no primeiro start via bootstrap.
-Não publique senhas no repositório.
+Para popular a apresentação, configure `APP_DEMO_DATA=true` e `DEMO_STUDENT_PASSWORD` com uma senha aleatória de 12–64 caracteres. O seed é idempotente e não substitui senhas já alteradas. Administrador: `admin@imperiofitness.local`; aluno fictício: `aluno@imperiofitness.local`. As senhas ficam somente no ambiente privado.
 
-## Deploy
+## Telas e fluxos
 
-Consulte `render.yaml` e `Dockerfile` para publicação no Render
-(Web Service + PostgreSQL gratuitos).
+- `/`: Home publicada, planos e cadastro.
+- `/cadastro.html#login`: acesso do aluno.
+- `/cadastro.html?admin=1#login`: acesso administrativo.
+- `/admin-home.html`: conteúdo, imagens, prévia, publicação e histórico da Home.
+- `/admin-portal.html`: alunos, convites, matrículas, treinos, planos, mensalidades, pagamentos simulados, presença e notificações.
+- `/portal.html`: perfil, fichas, cargas, rotina, frequência, plano e notificações.
 
-## Funcionalidades
+Sem SMTP, ativação e recuperação usam links de uso único gerados pelo administrador e entregues ao aluno identificado. Cadastro público acadêmico permite login imediato. Notificações são entregues no portal. Pagamentos, catraca e biometria não têm integração externa.
 
-Home pública, cadastro/login, portal do aluno, administração da home e do
-portal, planos, matrículas, treinos, mensalidades, notificações e mídia.
-Recursos externos (catraca, biometria, pagamentos) são simulados.
+## Verificar
+
+```sh
+npm run typecheck && npm test && npm run build
+./scripts/test-backend.sh
+```
+
+Com a aplicação local ativa, `SMOKE_ADMIN_PASSWORD` definido e cadastro sem ativação obrigatória: `python3 scripts/smoke-integrated.py`. O teste cria dados fictícios.
+
+## Render
+
+Use o Blueprint `render.yaml`, branch `integration/imperio-fitness`: um Web Service Docker e um PostgreSQL, ambos `free`. Sincronize o Blueprint para aplicar novas variáveis; forneça `BOOTSTRAP_ADMIN_PASSWORD` como segredo. `DEMO_STUDENT_PASSWORD` é gerada pelo Render. Confirme `PUBLIC_ORIGIN` com a URL real do serviço.
+
+Uploads ficam no PostgreSQL, com limite acadêmico total de 40 MiB. O Render Free suspende o serviço por inatividade e o PostgreSQL gratuito expira após 30 dias; exporte os dados antes da expiração para preservar a apresentação. Consulte `EXECUTION_STATUS.md` para o que foi efetivamente validado.

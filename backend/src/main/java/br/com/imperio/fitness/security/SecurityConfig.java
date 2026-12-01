@@ -71,7 +71,7 @@ public class SecurityConfig {
                             "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4;"
                                 + " style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;"
                                 + " font-src 'self' https://fonts.gstatic.com; img-src 'self' data:;"
-                                + " frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")))
+                                + " frame-src https://www.google.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")))
         .authorizeHttpRequests(
             a -> {
               a.requestMatchers(
@@ -102,7 +102,19 @@ public class SecurityConfig {
                       "/",
                       "/index.html",
                       "/cadastro.html",
+                      "/cadastro-login.html",
                       "/auth.js",
+                      "/app-api.js",
+                      "/portal.js",
+                      "/assets/**",
+                      "/admin-home.html",
+                      "/admin-portal.html",
+                      "/admin/home",
+                      "/admin/portal",
+                      "/admin-home",
+                      "/admin-portal",
+                      "/login",
+                      "/login.html",
                       "/portal.html",
                       "/home/**",
                       "/logo.jpeg")

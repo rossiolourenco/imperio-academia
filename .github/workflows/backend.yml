@@ -1,10 +1,9 @@
-name: Backend Francisco
+name: Integração Império Fitness
 on:
   push:
-    branches: [feature/francisco-springboot-postgresql]
-    paths: ['backend/**', 'scripts/**', '.github/workflows/backend.yml']
+    branches: [feature/francisco-springboot-postgresql, integration/imperio-fitness]
   pull_request:
-    paths: ['backend/**', 'scripts/**', '.github/workflows/backend.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -13,6 +12,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm test && npm run build
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,6 +30,8 @@ jobs:
         run: ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom
       - name: OSV dependency review
         run: python3 scripts/audit-backend-dependencies.py
+      - name: Build da imagem usada no Render
+        run: docker build -t imperio-fitness:ci .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

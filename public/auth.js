@@ -51,8 +51,8 @@ document.querySelector('#painel-login form').addEventListener('submit', async ev
   const button = event.currentTarget.querySelector('[type=submit]');
   button.disabled = true;
   try {
-    await api('/auth/login', {email: byId('login-email').value.trim(), senha: byId('login-senha').value});
-    location.href = '/portal.html';
+    const actor=await api(new URLSearchParams(location.search).has('admin')?'/auth/admin/login':'/auth/login', {email: byId('login-email').value.trim(), senha: byId('login-senha').value});
+    location.href = actor.papel==='ADMIN'?'/admin-portal.html':'/portal.html';
   } catch (error) { message(error.message); }
   finally { button.disabled = false; }
 });
@@ -66,8 +66,8 @@ byId('form-cadastro').addEventListener('submit', async event => {
     await api('/auth/register', {
       nome: byId('nome').value.trim(), email: byId('email').value.trim(),
       celular: byId('celular').value, dataNascimento: byId('dataNascimento').value,
-      planoId: plans.items[0].id, senha: byId('senha').value,
-      confirmacaoSenha: byId('senha').value, aceite: true, versaoTermos: config.versaoTermos
+      planoId: byId('planoId').value, senha: byId('senha').value,
+      confirmacaoSenha: byId('confirmacaoSenha').value, aceite: byId('aceite').checked, versaoTermos: config.versaoTermos
     });
     message(config.ativacaoObrigatoria
       ? 'Solicitação recebida. Se elegível, você receberá a ativação por e-mail.'
@@ -76,3 +76,23 @@ byId('form-cadastro').addEventListener('submit', async event => {
   } catch (error) { message(error.message); }
   finally { button.disabled = false; }
 });
+api('/public/planos?size=100').then(data=>{
+  const selected=new URLSearchParams(location.search).get('plano');
+  byId('planoId').replaceChildren(...data.items.map(p=>new Option(p.nome+' — R$ '+Number(p.precoAtual).toFixed(2),p.id,false,p.id===selected)));
+}).catch(error=>message(error.message));
+const recoveryToken=new URLSearchParams(location.hash.slice(1)).get('recuperacao');
+const activationToken=new URLSearchParams(location.hash.slice(1)).get('ativacao') || new URLSearchParams(location.search).get('token') || recoveryToken;
+if(activationToken){
+  history.replaceState(null,'','/cadastro.html');
+  switchMode('cadastro');
+  byId('form-cadastro').hidden=true;
+  const f=document.createElement('form');
+  f.innerHTML='<h2>Ative sua conta</h2><label>Nova senha<input class="auth-field" name="senha" type="password" required minlength="12" maxlength="64"></label><label>Confirme<input class="auth-field" name="confirmacaoSenha" type="password" required minlength="12" maxlength="64"></label><button class="gold-button" type="submit">Ativar conta</button>';
+  byId('painel-cadastro').append(f);
+  if(recoveryToken){f.querySelector('h2').textContent='Recupere sua conta';f.querySelector('button').textContent='Salvar nova senha';}
+  f.addEventListener('submit',async e=>{e.preventDefault();try{await api(recoveryToken?'/auth/reset-password':'/auth/activate',{token:activationToken,...Object.fromEntries(new FormData(f))});location.href='/cadastro.html#login';}catch(error){message(error.message);}});
+}
+const recoveryHelp=document.createElement('p');
+recoveryHelp.className='mt-4 text-sm text-zinc-400';
+recoveryHelp.textContent='Esqueceu sua senha? Solicite à recepção um link de recuperação de uso único. Nesta demonstração não há envio de e-mails.';
+byId('painel-login').append(recoveryHelp);

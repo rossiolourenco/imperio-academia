@@ -6,7 +6,6 @@ import br.com.imperio.fitness.security.Actor;
 import br.com.imperio.fitness.shared.*;
 import java.io.*;
 import java.nio.file.*;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.*;
 import javax.imageio.ImageIO;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,7 +29,7 @@ public class MediaService {
 
   public record ValidImage(byte[] bytes, String mime, String extension, int width, int height) {}
 
-  public record FileData(Path path, String mime, long size) {}
+  public record FileData(byte[] bytes, String mime, long size) {}
 
   public static ValidImage validate(MultipartFile file) {
     if (file.isEmpty() || file.getSize() > 5242880)
@@ -86,31 +85,11 @@ public class MediaService {
     var image = validate(file);
     UUID id = UUID.randomUUID();
     String key = id + image.extension();
-    Path path = root.resolve(key);
-    try {
-      Files.createDirectories(root);
-      if (Files.isSymbolicLink(root)) throw new IOException("Symlink root");
-      Files.write(path, image.bytes(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-      Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-------"));
-    } catch (IOException ex) {
-      throw new ApiException(503, "Armazenamento indisponível.");
-    }
-    TransactionSynchronizationManager.registerSynchronization(
-        new TransactionSynchronization() {
-          @Override
-          public void afterCompletion(int status) {
-            if (status != STATUS_COMMITTED) {
-              try {
-                Files.deleteIfExists(path);
-              } catch (IOException ex) {
-                org.slf4j.LoggerFactory.getLogger(MediaService.class)
-                    .error("event=media_cleanup_failed id={}", id);
-              }
-            }
-          }
-        });
+    sql.list("SELECT pg_advisory_xact_lock(918274)");
+    if (sql.count("SELECT coalesce(sum(tamanho_bytes),0) FROM arquivo_midia") + image.bytes().length
+        > 41943040) throw new ApiException(413, "Limite acadêmico de imagens atingido (40 MiB).");
     sql.update(
-        "INSERT INTO arquivo_midia(id,chave_storage,tipo_mime,tamanho_bytes,largura,altura,alt_text,enviado_por) VALUES(?,?,?,?,?,?,?,?)",
+        "INSERT INTO arquivo_midia(id,chave_storage,tipo_mime,tamanho_bytes,largura,altura,alt_text,enviado_por,conteudo) VALUES(?,?,?,?,?,?,?,?,?)",
         id,
         key,
         image.mime(),
@@ -118,7 +97,8 @@ public class MediaService {
         image.width(),
         image.height(),
         alt,
-        actor.id());
+        actor.id(),
+        image.bytes());
     audit.record(
         actor.id(),
         "arquivo_midia",
@@ -157,7 +137,11 @@ public class MediaService {
       if (references == 0) throw new ApiException(404, "Arquivo não encontrado.");
     }
     var media =
-        sql.one("SELECT chave_storage,tipo_mime,tamanho_bytes FROM arquivo_midia WHERE id=?", id);
+        sql.one(
+            "SELECT chave_storage,tipo_mime,tamanho_bytes,conteudo FROM arquivo_midia WHERE id=?",
+            id);
+    if (media.get("conteudo") instanceof byte[] bytes)
+      return new FileData(bytes, (String) media.get("tipoMime"), bytes.length);
     String key = (String) media.get("chaveStorage");
     require(key.matches("[a-f0-9-]{36}\\.(png|jpg)"), "Referência inválida.");
     Path path = root.resolve(key).normalize();
@@ -165,7 +149,13 @@ public class MediaService {
         || Files.isSymbolicLink(path)
         || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
       throw new ApiException(404, "Arquivo não encontrado.");
-    return new FileData(
-        path, (String) media.get("tipoMime"), ((Number) media.get("tamanhoBytes")).longValue());
+    try {
+      return new FileData(
+          Files.readAllBytes(path),
+          (String) media.get("tipoMime"),
+          ((Number) media.get("tamanhoBytes")).longValue());
+    } catch (IOException e) {
+      throw new ApiException(404, "Arquivo não encontrado.");
+    }
   }
 }

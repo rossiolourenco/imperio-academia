@@ -115,6 +115,8 @@ export default function AdminHomePage({ demo = false }: { demo?: boolean }) {
               }}>{sections[id]}</a>)}
           </nav>
           <div className="ah-sidebar-footer">
+            <a href="/admin-portal.html">Admin do Portal</a>
+            <a href="/">Home pública ↗</a>
             <a href="/portal.html">Visualizar Portal do Aluno ↗</a>
             {!demo && <button type="button" disabled={busy} onClick={() => {
               if (dirty) confirm('Sair da sessão?', 'As alterações não salvas serão descartadas.', model.logout);

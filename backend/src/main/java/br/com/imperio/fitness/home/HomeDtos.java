@@ -14,7 +14,8 @@ public final class HomeDtos {
       @NotBlank @Size(max = 80) String textoBotao,
       @NotBlank
           @Pattern(
-              regexp = "#(planos|contato|academia)|/cadastro-login\\.html(\\?plano=[a-f0-9-]{36})?")
+              regexp =
+                  "#(planos|contato|academia)|/cadastro(-login)?\\.html(\\?plano=[a-f0-9-]{36})?")
           String destinoBotao,
       boolean ativo) {}
 

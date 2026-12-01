@@ -46,6 +46,6 @@ public class MediaController {
         .contentLength(file.size())
         .header("X-Content-Type-Options", "nosniff")
         .cacheControl(CacheControl.noStore())
-        .body(new FileSystemResource(file.path()));
+        .body(new ByteArrayResource(file.bytes()));
   }
 }

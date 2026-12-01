@@ -5,4 +5,8 @@ backend/target
 docs
 *.log
 .env
+.env.*
+dist
+data
+uploads
 .DS_Store
