@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: imperio-fitness-web
+    runtime: docker
+    plan: free
+    branch: integration/imperio-fitness
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: 10000
+      - key: DB_HOST
+        fromDatabase:
+          name: imperio-fitness-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: imperio-fitness-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: imperio-fitness-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: imperio-fitness-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: imperio-fitness-db
+          property: password
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: APP_REQUIRE_ACTIVATION
+        value: "false"
+      - key: APP_BOOTSTRAP_ADMIN
+        value: "true"
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: admin@imperiofitness.local
+      - key: BOOTSTRAP_ADMIN_NAME
+        value: Administrador Imperio
+      - key: BOOTSTRAP_ADMIN_PASSWORD_FILE
+        value: /tmp/bootstrap-admin-password
+      - key: PUBLIC_ORIGIN
+        value: https://imperio-fitness-web.onrender.com
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+databases:
+  - name: imperio-fitness-db
+    plan: free
+    databaseName: imperio_fitness
+    user: fitness_app

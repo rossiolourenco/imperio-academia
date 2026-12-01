@@ -4,6 +4,7 @@ import br.com.imperio.fitness.identity.UserRepository;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -93,6 +94,15 @@ public class SecurityConfig {
                       "/api/auth/password",
                       "/api/auth/email-change")
                   .authenticated();
+              a.requestMatchers(
+                      HttpMethod.GET,
+                      "/",
+                      "/index.html",
+                      "/cadastro.html",
+                      "/portal.html",
+                      "/home/**",
+                      "/logo.jpeg")
+                  .permitAll();
               a.anyRequest().denyAll();
             })
         .addFilterAfter(new ActiveAccountFilter(users), SecurityContextHolderFilter.class);

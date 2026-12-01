@@ -55,7 +55,7 @@ public class BootstrapAdmin implements ApplicationRunner {
         status -> {
           sql.list("SELECT pg_advisory_xact_lock(918273)");
           if (sql.count("SELECT count(*) FROM usuario WHERE papel='ADMIN'") != 0)
-            throw new IllegalStateException("Administrator already exists; bootstrap refused");
+            return; // idempotent: administrator already exists
           UUID id =
               sql.id(
                   "INSERT INTO usuario(email,senha_hash,nome,papel,ativo,email_verificado_em) VALUES(?,?,?,'ADMIN',true,now()) RETURNING id",
