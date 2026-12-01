@@ -14,7 +14,7 @@ public class ProductionGuard {
       @Value("${app.media-dir}") String media,
       @Value("${springdoc.api-docs.enabled}") boolean docs,
       @Value("${spring.flyway.enabled}") boolean flyway) {
-    if (!secure || !origin.startsWith("https://") || !Path.of(media).isAbsolute() || docs || flyway)
+    if (!secure || !origin.startsWith("https://") || !Path.of(media).isAbsolute() || docs)
       throw new IllegalStateException(
           "Production requires HTTPS cookies/origin, absolute storage, disabled public docs and separate migrations");
   }

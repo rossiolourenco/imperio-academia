@@ -33,6 +33,10 @@ services:
           property: password
       - key: COOKIE_SECURE
         value: "true"
+      - key: MEDIA_DIR
+        value: /tmp/imperio-fitness/uploads
+      - key: OPENAPI_ENABLED
+        value: "false"
       - key: APP_REQUIRE_ACTIVATION
         value: "false"
       - key: APP_BOOTSTRAP_ADMIN
