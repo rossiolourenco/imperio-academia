@@ -11,6 +11,8 @@ services:
         value: prod
       - key: PORT
         value: 10000
+      - key: HOST
+        value: 0.0.0.0
       - key: DB_HOST
         fromDatabase:
           name: imperio-fitness-db
